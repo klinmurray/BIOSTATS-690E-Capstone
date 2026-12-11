@@ -46,8 +46,9 @@ This folder contains the following scripts:
   (i.e. `processed/acupunc_full.RData`) 
   and migraine patients only (i.e. `processed/acupunc.RData`), 
   with more focus given to the latter.
+- `03-power.qmd`: Power and sample size calculation. Includes: trying to 
+  replicate Vickers' original sample size calculation; new ICC-based power 
+  calculation; and draft of write-up for power and sample size calculation.
+- `04-modeling.qmd`: Main project analysis. Includes a replication of Vickers' 
+  original ANCOVA analysis, as well as novel mixed model analysis. 
  
-
-
-
-
