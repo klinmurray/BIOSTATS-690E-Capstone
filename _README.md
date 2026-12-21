@@ -1,5 +1,6 @@
 # BIOSTATS-690E-Capstone
 
+
 ## Data source
 
 Data and documentation files were downloaded on 09/09/2026
@@ -11,6 +12,7 @@ and is stored in the folder `data/raw`.
 The 2 raw data documentation files were downloaded as 
 `Acupuncture Data Dictionary_2.pdf` & `Acupuncture Dataset Introduction_2.pdf`
 and are stored in the folder `data/original_documentation`.
+
 
 ## The `data` folder
 
@@ -35,9 +37,11 @@ original in `raw`. These files are used in my analysis. Contents:
   14 variables and 377 observations. Created by 
   `scripts/01-data_management.qmd`.
 
+
 ## The `scripts` folder
 
-This folder contains the following scripts:
+This folder contains the following scripts, as well as their rendered 
+html files and package citations.
 
 - `01-data_management.qmd`: converts the original raw data into better formats 
   for analysis, creating the `data` files `processed/acupunc_full.RData` & 
@@ -51,4 +55,24 @@ This folder contains the following scripts:
   calculation; and draft of write-up for power and sample size calculation.
 - `04-modeling.qmd`: Main project analysis. Includes a replication of Vickers' 
   original ANCOVA analysis, as well as novel mixed model analysis. 
- 
+
+
+## The `figures` folder
+
+This folder contains figures that appear in the final manuscript.
+
+
+## The `tables` folder
+
+This folder RData files that are used to generate tables 
+within the final manuscript.
+
+
+## Other files
+
+- `final_manuscript.qmd`: The final report for this project. Draws on the 
+  `data`, `figures`, and `tables` folders, using ideas that appeared `scripts`.
+- `final_manuscript.html`: The rendered version of `final_manuscript.qmd`
+- `references.bib`: Bibliography for the final manuscript
+- `presentation-slides.pdf`: Slide deck from the project presentation. 
+  Made with Google Slides.

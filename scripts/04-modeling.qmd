@@ -376,6 +376,13 @@ summary(lmm_gp_intercept)
 predictions(lmm_gp_intercept, re.form=NA, by = c("trtgroup","time_cat"))
 ```
 
+Look at the variance and ICC:
+
+```{r}
+as.data.frame(VarCorr(lmm_gp_intercept))
+
+performance::icc(lmm_gp_intercept, by_group = TRUE)
+```
 
 ```{r}
 # Predictions for best Patient+GP model (fixed effects only)
@@ -851,7 +858,6 @@ for (i in 1:length(models)){
 
 # Add CI upper & lower bounds for unadjusted ICC
 for (i in 1:length(models)){
-  print(i)
   icc <- random_models_comparison$unadjusted_icc[i]
   random_models_comparison$unadjusted_icc_ci_lower[i] <- 
     pmax(0, geticcCI(icc, 194)[1])
@@ -935,60 +941,6 @@ ggsave(
 )
 ```
 
-```{r}
-fulldat_models_comparison <- data.frame(
-  Model = c("simple", "fixed effects + patient effect", 
-            "fixed effects + patient effect + GP effect"),
-  AIC = round(c(AIC(simple_int), AIC(lmm_id_intercept), AIC(lmm_gp_intercept))),
-  Residual_Variance = round(c(summary(simple_int)$sigma^2, 
-                              summary(lmm_id_intercept)$sigma^2,
-                              summary(lmm_gp_intercept)$sigma^2), 3),
-  unadjICC = round(c(NA, icc(lmm_id_intercept)$ICC_unadjusted,
-                  icc(lmm_gp_intercept)$ICC_unadjusted), 4))
-
-confwidth_id <- prec_icc( rho = fulldat_models_comparison$unadjICC[2], k = 3, 
-                          n = nrow(acupunc), conf.level = 0.95)$conf.width
-confwidth_gpid <- prec_icc( rho = fulldat_models_comparison$unadjICC[3], k = 3, 
-                          n = nrow(acupunc), conf.level = 0.95)$conf.width
-
-fulldat_models_comparison$confwidth <- c(NA, confwidth_id, confwidth_gpid)
-
-fulldat_models_comparison$lb <- round(
-  fulldat_models_comparison$unadjICC - fulldat_models_comparison$confwidth/2, 2)
-fulldat_models_comparison$ub <- round(
-  fulldat_models_comparison$unadjICC + fulldat_models_comparison$confwidth/2, 2)
-
-fulldat_models_comparison$Unadjusted_ICC <- paste0(
-  fulldat_models_comparison$unadjICC, " (", fulldat_models_comparison$lb, ", ",
-  fulldat_models_comparison$ub, ")")
-fulldat_models_comparison$Unadjusted_ICC[1] <- NA
-  
-fulldat_models_comparison <- fulldat_models_comparison %>% 
-  select(Model, AIC, Residual_Variance, Unadjusted_ICC)
-
-fulldat_models_comparison
-
-save(fulldat_models_comparison, 
-     file = here("tables", "fulldat_models_comparison.RData"))
-```
-
-
-
-
-
-```{r}
-geticcCI <- function(icc, samplesize) {
-  ci_width = prec_icc(rho = icc, 
-                      k = 3, n = samplesize, conf.level = 0.95)$conf.width
-  return(c(icc-ci_width/2, icc+ci_width/2))
-}
-```
-
-```{r}
-geticcCI(0.5, 377)
-```
-
-
 ## Comparison with ANOVA
 
 ```{r}
@@ -997,7 +949,7 @@ geticcCI(0.5, 377)
 mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
 
 # 1. Rename 'group' to 'trtgroup' in the wide dataset and refit ANCOVA
-#acupunc_full <- acupunc_full |>rename(trtgroup = group)
+acupunc_full <- acupunc_full |>rename(trtgroup = group)
 ancova_model <- lm(
   pk5 ~ trtgroup + age + sex + migraine + chronicity + pk1,
   data = acupunc_full
@@ -1022,7 +974,6 @@ pred_ancova_1yr <- predictions(
     conf.low,
     conf.high
   )
-
 
 # Create baseline reference rows for ANCOVA (observed group means + 95% CIs)
 pred_ancova_base <- acupunc_full |>
@@ -1116,354 +1067,4 @@ In conclusion, our mixed model analysis found a highly significant treatment eff
 Our repeated measures design allowed us to observe how headache scores change over time in both groups. We found that acupuncture appears to have the greatest effect shortly after treatment (before 3 months), but that even after 3 months, headache scores continue to gradually decrease.
 
 We also investigated the effects of individual person, GP, and acupuncturist. We found little variation among GP and acupuncturist compared to individual patient, suggesting that both GPs and acupuncturists are highly standardized in terms of the quality of care they provide. This may support the idea that the therapeutic effect of acupuncture is due to a physiological mechanism and not a placebo.
-
-
-# Unusued code
-
-
-
-
-
-
-
-
-
-
-
-```{r}
-summary(lmm_gp_intercept)
-```
-```{r}
-performance::icc(lmm_gp_intercept, by_group = TRUE)
-```
-
-
-```{r}
-m_pval <- as_lmerModLmerTest(lmm_gp_intercept)
-
-modelsummary(
-  m_pval,
-  effects = "fixed",             # Keep ONLY fixed effects (drops random effects)
-  estimate = "{estimate}",       # Show the estimate
-  statistic = "p = {p.value}",   # Show p-value underneath (or use NULL to hide)
-  gof_map = NA,                  # Remove bottom summary stats (AIC, BIC, N, etc.)
-  output = "default"             # Change to "table.docx" or "table.html" to export
-)
-```
-
-```{r}
-summary(lmm_gp_intercept)
-```
-
-
-
-
-
-```{r}
-library(marginaleffects)
-library(dplyr)
-library(ggplot2)
-
-# Fit two competing models
-m1 <- ancova_model
-m2 <- lm(mpg ~ hp * wt, data = mtcars)
-
-# Create a shared grid of predictor values
-grid <- datagrid(model = m1, hp = seq(80, 250, by = 10))
-
-# Compute predictions for both models and combine
-p1 <- predictions(m1, newdata = grid) |> mutate(model = "Additive")
-p2 <- predictions(m2, newdata = grid) |> mutate(model = "Interaction")
-both <- bind_rows(p1, p2)
-
-# Plot side-by-side
-ggplot(both, aes(x = hp, y = estimate, ymin = conf.low, ymax = conf.high, color = model, fill = model)) +
-  geom_line() +
-  geom_ribbon(alpha = 0.2, color = NA)
-
-```
-
-
-```{r}
-plot_predictions(ancova_model)
-```
-
-```{r}
-library(marginaleffects)
-library(dplyr)
-library(ggplot2)
-
-# 1. Calculate baseline summary stats from the wide data for ANCOVA
-# Using overall mean baseline pk1 aligns ANCOVA with the randomized baseline assumption
-mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
-
-# 1. Rename 'group' to 'trtgroup' in the wide dataset and refit ANCOVA
-#acupunc_full <- acupunc_full |>rename(trtgroup = group)
-
-ancova_model <- lm(
-  pk5 ~ trtgroup + age + sex + migraine + chronicity + pk1,
-  data = acupunc_full
-)
-
-# 2. Run predictions using 'trtgroup'
-mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
-
-pred_ancova_1yr <- predictions(
-  ancova_model,
-  newdata = datagrid(
-    trtgroup = unique(acupunc_full$trtgroup),
-    pk1 = mean_pk1
-  )
-) |>
-  as_tibble() |>
-  transmute(
-    model = "ANCOVA",
-    trtgroup,
-    time = "pk5",
-    estimate,
-    conf.low,
-    conf.high
-  )
-
-
-# Create baseline reference rows for ANCOVA (observed group means + 95% CIs)
-pred_ancova_base <- acupunc_full |>
-  group_by(trtgroup) |>
-  summarise(
-    model = "ANCOVA",
-    time = "pk1",
-    estimate = mean(pk1, na.rm = TRUE),
-    se = sd(pk1, na.rm = TRUE) / sqrt(sum(!is.na(pk1))),
-    conf.low = estimate - 1.96 * se,
-    conf.high = estimate + 1.96 * se,
-    .groups = "drop"
-  ) |>
-  select(-se)
-
-# 3. LMM predictions at baseline and 1 year
-# Note: Ensure factor levels of trtgroup and time_cat match your exact data labels
-pred_lmm <- predictions(
-  lmm_gp_intercept,
-  newdata = datagrid(
-    trtgroup = unique(acupunc_long$trtgroup),
-    time_cat = c("pk1", "pk5") # Update strings to match exact levels in time_cat
-  ),
-  re.form = NA
-) |>
-  as_tibble() |>
-  transmute(
-    model = "Mixed Model",
-    trtgroup,
-    time = as.character(time_cat),
-    estimate,
-    conf.low,
-    conf.high
-  )
-
-# 4. Combine all predictions and enforce chronological ordering
-plot_df <- bind_rows(pred_ancova_base, pred_ancova_1yr, pred_lmm) |>
-  mutate(
-    time = factor(time, levels = c("pk1", "pk5")),
-    trtgroup = factor(trtgroup)
-  )
-
-ggplot(plot_df, aes(x = time, y = estimate, color = trtgroup, shape = model, group = interaction(trtgroup, model))) +
-  geom_line(aes(linetype = model), position = position_dodge(width = 0.25), linewidth = 0.8) +
-  geom_point(position = position_dodge(width = 0.25), size = 3) +
-  geom_errorbar(
-    aes(ymin = conf.low, ymax = conf.high),
-    width = 0.12,
-    position = position_dodge(width = 0.25)
-  ) +
-  labs(
-    x = "Time Point",
-    y = "Predicted Headache Score (95% CI)",
-    color = "Group",
-    shape = "Model",
-    linetype = "Model"
-  ) +
-  scale_x_discrete(labels = c(
-    "pk1" = "baseline",
-    "pk5" = "1 year"))+
-  theme_bw()
-```
-
-```{r}
-# Helper function for mode
-get_mode <- function(x) {
-  ux <- unique(na.omit(x))
-  ux[which.max(tabulate(match(x, ux)))]
-}
-
-# Extract the exact estimation sample used by ANCOVA
-ref_data <- model.frame(ancova_model)
-
-ref_pk1        <- mean(ref_data$pk1)
-ref_age        <- mean(ref_data$age)
-ref_chronicity <- mean(ref_data$chronicity)
-ref_sex        <- get_mode(ref_data$sex)
-ref_migraine   <- get_mode(ref_data$migraine)
-
-# Pass identical values to ANCOVA datagrid
-pred_ancova_1yr <- predictions(
-  ancova_model,
-  newdata = datagrid(
-    trtgroup   = unique(ref_data$trtgroup),
-    pk1        = ref_pk1,
-    age        = ref_age,
-    chronicity = ref_chronicity,
-    sex        = ref_sex,
-    migraine   = ref_migraine
-  )
-) |>
-  as_tibble() |>
-  transmute(
-    model = "ANCOVA",
-    trtgroup,
-    time = "pk5",
-    estimate,
-    conf.low,
-    conf.high
-  )
-
-# Pass identical values to LMM datagrid
-pred_lmm <- predictions(
-  lmm_gp_intercept,
-  newdata = datagrid(
-    trtgroup   = unique(acupunc_long$trtgroup),
-    time_cat   = c("pk1", "pk5"),
-    age        = ref_age,
-    chronicity = ref_chronicity,
-    sex        = ref_sex
-  ),
-  re.form = NA
-) |>
-  as_tibble() |>
-  transmute(
-    model = "Mixed Model",
-    trtgroup,
-    time = as.character(time_cat),
-    estimate,
-    conf.low,
-    conf.high
-  )
-
-```
-
-```{r}
-# 4. Combine all predictions and enforce chronological ordering
-plot_df <- bind_rows(pred_ancova_base, pred_ancova_1yr, pred_lmm) |>
-  mutate(
-    time = factor(time, levels = c("pk1", "pk5")),
-    trtgroup = factor(trtgroup)
-  )
-
-ggplot(plot_df, aes(x = time, y = estimate, color = trtgroup, shape = model, group = interaction(trtgroup, model))) +
-  geom_line(aes(linetype = model), position = position_dodge(width = 0.25), linewidth = 0.8) +
-  geom_point(position = position_dodge(width = 0.25), size = 3) +
-  geom_errorbar(
-    aes(ymin = conf.low, ymax = conf.high),
-    width = 0.12,
-    position = position_dodge(width = 0.25)
-  ) +
-  labs(
-    x = "Time Point",
-    y = "Predicted Headache Score (95% CI)",
-    color = "Group",
-    shape = "Model",
-    linetype = "Model"
-  ) +
-  scale_x_discrete(labels = c(
-    "pk1" = "baseline",
-    "pk5" = "1 year"))+
-  theme_bw()
-```
-
-
-
-
-
-
-
-
-```{r}
-# NOTE: code written by AI
-
-# Step 1: Extract fixed effects from mixed models
-mixed_coefs <- map_df(
-  list(lmm_id_intercept = lmm_id_intercept,
-       lmm_gp_intercept = lmm_gp_intercept,
-       id_int = id_int,
-       gp_int = gp_int,
-       acu_int = acu_int),
-  ~tidy(., conf.int = TRUE, effects = "fixed"),
-  .id = "model"
-)
-
-# Step 2: Extract from simple_int with CLUSTERED SEs
-# (tidy() won't include clustering, so we recompute)
-
-vcov_clustered <- vcovCL(simple_int, 
-                         cluster = acupunc_long$id, 
-                         type = "HC1")
-coef_simple <- coef(simple_int)
-se_clustered <- sqrt(diag(vcov_clustered))
-z_crit <- 1.96  # for 95% CI
-
-simple_coefs <- tibble(
-  model = "simple_int",
-  term = names(coef_simple),
-  estimate = coef_simple,
-  conf.low = estimate - z_crit * se_clustered,
-  conf.high = estimate + z_crit * se_clustered
-)
-
-# Step 3: Combine all
-all_coefs <- bind_rows(simple_coefs, mixed_coefs)
-
-# Step 4: Plot
-ggplot(all_coefs, aes(x = model, y = estimate,
-                      ymin = conf.low, ymax = conf.high,
-                      color = model)) +
-  geom_point(size = 2) +
-  geom_errorbar(width = 0.3, size = 1) +
-  facet_wrap(~term, scales = "free_y", ncol = 3) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50", alpha = 0.5) +
-  labs(title = "Fixed Effects Estimates and 95% CIs across Models",
-       x = "Model",
-       y = "Estimate") +
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1),
-        legend.position = "none")
-```
-
-To recap, here is what each of the models is:
-
--   `acu_int` = fixed effects + acupuncturist random intercept (acupuncture group only)
-
--   `gp_int` = fixed effects + GP random intercept (acupuncture group only)
-
--   `id_int` = fixed effects + person random intercept (acupuncture group only)
-
--   `lmm_gp_intercept` = fixed effects + GP random intercept + person random intercept
-
--   `lmm_id_intercept` = fixed effects + person random intercept
-
--   `simple_int` = fixed effects only (standard errors adjusted for within-person clustering)
-
-Overall, we see that fixed effect estimates are fairly consistent across models. There is however some difference between models fitted on acupuncture patients only vs. models fitted on all participants. This is likely due to differences in the underlying data, not a difference in the modelling process.
-
-```{r}
-avg_predictions(simple_int, by = c("time_cat", "trtgroup"), vcov = ~id )
-
-avg_predictions(lmm_id_intercept, by = c("time_cat", "trtgroup"), re.form = NA)
-
-plot_predictions(lmm_id_intercept, by = c("time_cat", "trtgroup"), re.form = NA)
-
-avg_comparisons(lmm_id_intercept, variables = "trtgroup", by = "time_cat", re.form = NA )
-```
-
-
-
-
 

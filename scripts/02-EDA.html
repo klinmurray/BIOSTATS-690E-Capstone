@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Kiera Murray">
-<meta name="dcterms.date" content="2026-12-08">
+<meta name="dcterms.date" content="2026-12-21">
 
 <title>Exploratory Data Analysis</title>
 <style>
@@ -3140,7 +3140,7 @@ vertical-align: -.125em;
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 8, 2026</p>
+      <p class="date">December 21, 2026</p>
     </div>
   </div>
   
@@ -3553,26 +3553,28 @@ vertical-align: -.125em;
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create Table 1, which lists baseline characteristics by treatment group</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>table1 <span class="ot">&lt;-</span> acupunc <span class="sc">%&gt;%</span> <span class="fu">tbl_summary</span>(</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">include =</span> <span class="fu">c</span>(age, sex, chronicity, pk1), </span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">missing_stat =</span> <span class="st">&quot;{N_miss} ({p_miss}%)&quot;</span>, <span class="co"># show % missing</span></span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> group)</span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>table1</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>table1 <span class="ot">&lt;-</span> acupunc <span class="sc">%&gt;%</span> </span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">baseline headache score</span><span class="st">`</span> <span class="ot">=</span> pk1) <span class="sc">%&gt;%</span> </span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tbl_summary</span>(</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">include =</span> <span class="fu">c</span>(age, sex, chronicity, <span class="st">`</span><span class="at">baseline headache score</span><span class="st">`</span>), </span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">missing_stat =</span> <span class="st">&quot;{N_miss} ({p_miss}%)&quot;</span>, <span class="co"># show % missing</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> group)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>table1</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="vllfmqmssb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#vllfmqmssb table {
+<div id="mkobfrobap" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#mkobfrobap table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#vllfmqmssb thead, #vllfmqmssb tbody, #vllfmqmssb tfoot, #vllfmqmssb tr, #vllfmqmssb td, #vllfmqmssb th {
+#mkobfrobap thead, #mkobfrobap tbody, #mkobfrobap tfoot, #mkobfrobap tr, #mkobfrobap td, #mkobfrobap th {
 border-style: none;
 }
-#vllfmqmssb p {
+#mkobfrobap p {
 margin: 0;
 padding: 0;
 }
-#vllfmqmssb .gt_table {
+#mkobfrobap .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -3597,11 +3599,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#vllfmqmssb .gt_caption {
+#mkobfrobap .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#vllfmqmssb .gt_title {
+#mkobfrobap .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -3612,7 +3614,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#vllfmqmssb .gt_subtitle {
+#mkobfrobap .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -3623,7 +3625,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#vllfmqmssb .gt_heading {
+#mkobfrobap .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -3634,12 +3636,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#vllfmqmssb .gt_bottom_border {
+#mkobfrobap .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#vllfmqmssb .gt_col_headings {
+#mkobfrobap .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3653,7 +3655,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#vllfmqmssb .gt_col_heading {
+#mkobfrobap .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3672,7 +3674,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#vllfmqmssb .gt_column_spanner_outer {
+#mkobfrobap .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3683,13 +3685,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#vllfmqmssb .gt_column_spanner_outer:first-child {
+#mkobfrobap .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#vllfmqmssb .gt_column_spanner_outer:last-child {
+#mkobfrobap .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#vllfmqmssb .gt_column_spanner {
+#mkobfrobap .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -3700,10 +3702,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#vllfmqmssb .gt_spanner_row {
+#mkobfrobap .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#vllfmqmssb .gt_group_heading {
+#mkobfrobap .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3728,7 +3730,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#vllfmqmssb .gt_empty_group_heading {
+#mkobfrobap .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -3742,13 +3744,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#vllfmqmssb .gt_from_md > :first-child {
+#mkobfrobap .gt_from_md > :first-child {
 margin-top: 0;
 }
-#vllfmqmssb .gt_from_md > :last-child {
+#mkobfrobap .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#vllfmqmssb .gt_row {
+#mkobfrobap .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3766,7 +3768,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#vllfmqmssb .gt_stub {
+#mkobfrobap .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3778,7 +3780,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#vllfmqmssb .gt_stub_row_group {
+#mkobfrobap .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3791,13 +3793,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#vllfmqmssb .gt_row_group_first td {
+#mkobfrobap .gt_row_group_first td {
 border-top-width: 2px;
 }
-#vllfmqmssb .gt_row_group_first th {
+#mkobfrobap .gt_row_group_first th {
 border-top-width: 2px;
 }
-#vllfmqmssb .gt_summary_row {
+#mkobfrobap .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3806,14 +3808,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#vllfmqmssb .gt_first_summary_row {
+#mkobfrobap .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#vllfmqmssb .gt_first_summary_row.thick {
+#mkobfrobap .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#vllfmqmssb .gt_last_summary_row {
+#mkobfrobap .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3822,7 +3824,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#vllfmqmssb .gt_grand_summary_row {
+#mkobfrobap .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3831,7 +3833,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#vllfmqmssb .gt_first_grand_summary_row {
+#mkobfrobap .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3840,7 +3842,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#vllfmqmssb .gt_last_grand_summary_row_top {
+#mkobfrobap .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3849,10 +3851,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#vllfmqmssb .gt_striped {
+#mkobfrobap .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#vllfmqmssb .gt_table_body {
+#mkobfrobap .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3860,7 +3862,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#vllfmqmssb .gt_footnotes {
+#mkobfrobap .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3873,7 +3875,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#vllfmqmssb .gt_footnote {
+#mkobfrobap .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -3881,7 +3883,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#vllfmqmssb .gt_sourcenotes {
+#mkobfrobap .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3894,64 +3896,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#vllfmqmssb .gt_sourcenote {
+#mkobfrobap .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#vllfmqmssb .gt_left {
+#mkobfrobap .gt_left {
 text-align: left;
 }
-#vllfmqmssb .gt_center {
+#mkobfrobap .gt_center {
 text-align: center;
 }
-#vllfmqmssb .gt_right {
+#mkobfrobap .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#vllfmqmssb .gt_font_normal {
+#mkobfrobap .gt_font_normal {
 font-weight: normal;
 }
-#vllfmqmssb .gt_font_bold {
+#mkobfrobap .gt_font_bold {
 font-weight: bold;
 }
-#vllfmqmssb .gt_font_italic {
+#mkobfrobap .gt_font_italic {
 font-style: italic;
 }
-#vllfmqmssb .gt_super {
+#mkobfrobap .gt_super {
 font-size: 65%;
 }
-#vllfmqmssb .gt_footnote_marks {
+#mkobfrobap .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#vllfmqmssb .gt_asterisk {
+#mkobfrobap .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#vllfmqmssb .gt_indent_1 {
+#mkobfrobap .gt_indent_1 {
 text-indent: 5px;
 }
-#vllfmqmssb .gt_indent_2 {
+#mkobfrobap .gt_indent_2 {
 text-indent: 10px;
 }
-#vllfmqmssb .gt_indent_3 {
+#mkobfrobap .gt_indent_3 {
 text-indent: 15px;
 }
-#vllfmqmssb .gt_indent_4 {
+#mkobfrobap .gt_indent_4 {
 text-indent: 20px;
 }
-#vllfmqmssb .gt_indent_5 {
+#mkobfrobap .gt_indent_5 {
 text-indent: 25px;
 }
-#vllfmqmssb .katex-display {
+#mkobfrobap .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#vllfmqmssb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#mkobfrobap div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -4000,7 +4002,7 @@ N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:ital
 <td class="gt_row gt_center" headers="stat_2">20 (10, 31)</td>
 </tr>
 <tr class="even">
-<td class="gt_row gt_left" headers="label">pk1</td>
+<td class="gt_row gt_left" headers="label">baseline headache score</td>
 <td class="gt_row gt_center" headers="stat_1">21 (15, 33)</td>
 <td class="gt_row gt_center" headers="stat_2">22 (16, 36)</td>
 </tr>
@@ -4017,26 +4019,31 @@ N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:ital
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a table for missingness over time</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>table_miss <span class="ot">&lt;-</span> acupunc <span class="sc">%&gt;%</span> <span class="fu">tbl_summary</span>(</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">include =</span> <span class="fu">c</span>(pk1, pk2, pk5), </span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">missing_stat =</span> <span class="st">&quot;{N_miss} ({p_miss}%)&quot;</span>, <span class="co"># show % missing</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> group)</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>table_miss</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>table_miss <span class="ot">&lt;-</span> acupunc <span class="sc">%&gt;%</span> </span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (baseline)</span><span class="st">`</span> <span class="ot">=</span> pk1) <span class="sc">%&gt;%</span> </span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (3 months)</span><span class="st">`</span> <span class="ot">=</span> pk2) <span class="sc">%&gt;%</span> </span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (1 year)</span><span class="st">`</span> <span class="ot">=</span> pk5) <span class="sc">%&gt;%</span> </span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tbl_summary</span>(</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">include =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">headache score (baseline)</span><span class="st">`</span>, <span class="st">`</span><span class="at">headache score (3 months)</span><span class="st">`</span>, </span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">headache score (1 year)</span><span class="st">`</span>), </span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">missing_stat =</span> <span class="st">&quot;{N_miss} ({p_miss}%)&quot;</span>, <span class="co"># show % missing</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> group)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>table_miss</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="gddzexrcpa" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#gddzexrcpa table {
+<div id="rqqrpdhvsr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#rqqrpdhvsr table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#gddzexrcpa thead, #gddzexrcpa tbody, #gddzexrcpa tfoot, #gddzexrcpa tr, #gddzexrcpa td, #gddzexrcpa th {
+#rqqrpdhvsr thead, #rqqrpdhvsr tbody, #rqqrpdhvsr tfoot, #rqqrpdhvsr tr, #rqqrpdhvsr td, #rqqrpdhvsr th {
 border-style: none;
 }
-#gddzexrcpa p {
+#rqqrpdhvsr p {
 margin: 0;
 padding: 0;
 }
-#gddzexrcpa .gt_table {
+#rqqrpdhvsr .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -4061,11 +4068,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#gddzexrcpa .gt_caption {
+#rqqrpdhvsr .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#gddzexrcpa .gt_title {
+#rqqrpdhvsr .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -4076,7 +4083,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#gddzexrcpa .gt_subtitle {
+#rqqrpdhvsr .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -4087,7 +4094,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#gddzexrcpa .gt_heading {
+#rqqrpdhvsr .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -4098,12 +4105,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#gddzexrcpa .gt_bottom_border {
+#rqqrpdhvsr .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gddzexrcpa .gt_col_headings {
+#rqqrpdhvsr .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4117,7 +4124,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#gddzexrcpa .gt_col_heading {
+#rqqrpdhvsr .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4136,7 +4143,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#gddzexrcpa .gt_column_spanner_outer {
+#rqqrpdhvsr .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4147,13 +4154,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#gddzexrcpa .gt_column_spanner_outer:first-child {
+#rqqrpdhvsr .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#gddzexrcpa .gt_column_spanner_outer:last-child {
+#rqqrpdhvsr .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#gddzexrcpa .gt_column_spanner {
+#rqqrpdhvsr .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -4164,10 +4171,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#gddzexrcpa .gt_spanner_row {
+#rqqrpdhvsr .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#gddzexrcpa .gt_group_heading {
+#rqqrpdhvsr .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4192,7 +4199,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#gddzexrcpa .gt_empty_group_heading {
+#rqqrpdhvsr .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -4206,13 +4213,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#gddzexrcpa .gt_from_md > :first-child {
+#rqqrpdhvsr .gt_from_md > :first-child {
 margin-top: 0;
 }
-#gddzexrcpa .gt_from_md > :last-child {
+#rqqrpdhvsr .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#gddzexrcpa .gt_row {
+#rqqrpdhvsr .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4230,7 +4237,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#gddzexrcpa .gt_stub {
+#rqqrpdhvsr .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4242,7 +4249,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gddzexrcpa .gt_stub_row_group {
+#rqqrpdhvsr .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4255,13 +4262,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#gddzexrcpa .gt_row_group_first td {
+#rqqrpdhvsr .gt_row_group_first td {
 border-top-width: 2px;
 }
-#gddzexrcpa .gt_row_group_first th {
+#rqqrpdhvsr .gt_row_group_first th {
 border-top-width: 2px;
 }
-#gddzexrcpa .gt_summary_row {
+#rqqrpdhvsr .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4270,14 +4277,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gddzexrcpa .gt_first_summary_row {
+#rqqrpdhvsr .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#gddzexrcpa .gt_first_summary_row.thick {
+#rqqrpdhvsr .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#gddzexrcpa .gt_last_summary_row {
+#rqqrpdhvsr .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4286,7 +4293,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gddzexrcpa .gt_grand_summary_row {
+#rqqrpdhvsr .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4295,7 +4302,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gddzexrcpa .gt_first_grand_summary_row {
+#rqqrpdhvsr .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4304,7 +4311,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#gddzexrcpa .gt_last_grand_summary_row_top {
+#rqqrpdhvsr .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4313,10 +4320,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#gddzexrcpa .gt_striped {
+#rqqrpdhvsr .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#gddzexrcpa .gt_table_body {
+#rqqrpdhvsr .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4324,7 +4331,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gddzexrcpa .gt_footnotes {
+#rqqrpdhvsr .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4337,7 +4344,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#gddzexrcpa .gt_footnote {
+#rqqrpdhvsr .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -4345,7 +4352,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gddzexrcpa .gt_sourcenotes {
+#rqqrpdhvsr .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4358,64 +4365,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#gddzexrcpa .gt_sourcenote {
+#rqqrpdhvsr .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gddzexrcpa .gt_left {
+#rqqrpdhvsr .gt_left {
 text-align: left;
 }
-#gddzexrcpa .gt_center {
+#rqqrpdhvsr .gt_center {
 text-align: center;
 }
-#gddzexrcpa .gt_right {
+#rqqrpdhvsr .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#gddzexrcpa .gt_font_normal {
+#rqqrpdhvsr .gt_font_normal {
 font-weight: normal;
 }
-#gddzexrcpa .gt_font_bold {
+#rqqrpdhvsr .gt_font_bold {
 font-weight: bold;
 }
-#gddzexrcpa .gt_font_italic {
+#rqqrpdhvsr .gt_font_italic {
 font-style: italic;
 }
-#gddzexrcpa .gt_super {
+#rqqrpdhvsr .gt_super {
 font-size: 65%;
 }
-#gddzexrcpa .gt_footnote_marks {
+#rqqrpdhvsr .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#gddzexrcpa .gt_asterisk {
+#rqqrpdhvsr .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#gddzexrcpa .gt_indent_1 {
+#rqqrpdhvsr .gt_indent_1 {
 text-indent: 5px;
 }
-#gddzexrcpa .gt_indent_2 {
+#rqqrpdhvsr .gt_indent_2 {
 text-indent: 10px;
 }
-#gddzexrcpa .gt_indent_3 {
+#rqqrpdhvsr .gt_indent_3 {
 text-indent: 15px;
 }
-#gddzexrcpa .gt_indent_4 {
+#rqqrpdhvsr .gt_indent_4 {
 text-indent: 20px;
 }
-#gddzexrcpa .gt_indent_5 {
+#rqqrpdhvsr .gt_indent_5 {
 text-indent: 25px;
 }
-#gddzexrcpa .katex-display {
+#rqqrpdhvsr .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#gddzexrcpa div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#rqqrpdhvsr div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -4437,12 +4444,12 @@ N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:ital
 </thead>
 <tbody class="gt_table_body">
 <tr class="odd">
-<td class="gt_row gt_left" headers="label">pk1</td>
+<td class="gt_row gt_left" headers="label">headache score (baseline)</td>
 <td class="gt_row gt_center" headers="stat_1">21 (15, 33)</td>
 <td class="gt_row gt_center" headers="stat_2">22 (16, 36)</td>
 </tr>
 <tr class="even">
-<td class="gt_row gt_left" headers="label">pk2</td>
+<td class="gt_row gt_left" headers="label">headache score (3 months)</td>
 <td class="gt_row gt_center" headers="stat_1">15 (9, 23)</td>
 <td class="gt_row gt_center" headers="stat_2">19 (12, 33)</td>
 </tr>
@@ -4452,7 +4459,7 @@ N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:ital
 <td class="gt_row gt_center" headers="stat_2">39 (21%)</td>
 </tr>
 <tr class="even">
-<td class="gt_row gt_left" headers="label">pk5</td>
+<td class="gt_row gt_left" headers="label">headache score (1 year)</td>
 <td class="gt_row gt_center" headers="stat_1">12 (7, 22)</td>
 <td class="gt_row gt_center" headers="stat_2">17 (10, 29)</td>
 </tr>
@@ -4481,20 +4488,20 @@ N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:ital
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> sex)</span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>table1sex</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="mwllnafgff" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#mwllnafgff table {
+<div id="njaziuxwxa" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#njaziuxwxa table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#mwllnafgff thead, #mwllnafgff tbody, #mwllnafgff tfoot, #mwllnafgff tr, #mwllnafgff td, #mwllnafgff th {
+#njaziuxwxa thead, #njaziuxwxa tbody, #njaziuxwxa tfoot, #njaziuxwxa tr, #njaziuxwxa td, #njaziuxwxa th {
 border-style: none;
 }
-#mwllnafgff p {
+#njaziuxwxa p {
 margin: 0;
 padding: 0;
 }
-#mwllnafgff .gt_table {
+#njaziuxwxa .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -4519,11 +4526,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#mwllnafgff .gt_caption {
+#njaziuxwxa .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#mwllnafgff .gt_title {
+#njaziuxwxa .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -4534,7 +4541,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#mwllnafgff .gt_subtitle {
+#njaziuxwxa .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -4545,7 +4552,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#mwllnafgff .gt_heading {
+#njaziuxwxa .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -4556,12 +4563,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#mwllnafgff .gt_bottom_border {
+#njaziuxwxa .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mwllnafgff .gt_col_headings {
+#njaziuxwxa .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4575,7 +4582,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#mwllnafgff .gt_col_heading {
+#njaziuxwxa .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4594,7 +4601,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#mwllnafgff .gt_column_spanner_outer {
+#njaziuxwxa .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4605,13 +4612,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#mwllnafgff .gt_column_spanner_outer:first-child {
+#njaziuxwxa .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#mwllnafgff .gt_column_spanner_outer:last-child {
+#njaziuxwxa .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#mwllnafgff .gt_column_spanner {
+#njaziuxwxa .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -4622,10 +4629,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#mwllnafgff .gt_spanner_row {
+#njaziuxwxa .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#mwllnafgff .gt_group_heading {
+#njaziuxwxa .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4650,7 +4657,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#mwllnafgff .gt_empty_group_heading {
+#njaziuxwxa .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -4664,13 +4671,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#mwllnafgff .gt_from_md > :first-child {
+#njaziuxwxa .gt_from_md > :first-child {
 margin-top: 0;
 }
-#mwllnafgff .gt_from_md > :last-child {
+#njaziuxwxa .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#mwllnafgff .gt_row {
+#njaziuxwxa .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4688,7 +4695,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#mwllnafgff .gt_stub {
+#njaziuxwxa .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4700,7 +4707,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mwllnafgff .gt_stub_row_group {
+#njaziuxwxa .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4713,13 +4720,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#mwllnafgff .gt_row_group_first td {
+#njaziuxwxa .gt_row_group_first td {
 border-top-width: 2px;
 }
-#mwllnafgff .gt_row_group_first th {
+#njaziuxwxa .gt_row_group_first th {
 border-top-width: 2px;
 }
-#mwllnafgff .gt_summary_row {
+#njaziuxwxa .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4728,14 +4735,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mwllnafgff .gt_first_summary_row {
+#njaziuxwxa .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#mwllnafgff .gt_first_summary_row.thick {
+#njaziuxwxa .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#mwllnafgff .gt_last_summary_row {
+#njaziuxwxa .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4744,7 +4751,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mwllnafgff .gt_grand_summary_row {
+#njaziuxwxa .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4753,7 +4760,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mwllnafgff .gt_first_grand_summary_row {
+#njaziuxwxa .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4762,7 +4769,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#mwllnafgff .gt_last_grand_summary_row_top {
+#njaziuxwxa .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4771,10 +4778,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#mwllnafgff .gt_striped {
+#njaziuxwxa .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#mwllnafgff .gt_table_body {
+#njaziuxwxa .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4782,7 +4789,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mwllnafgff .gt_footnotes {
+#njaziuxwxa .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4795,7 +4802,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#mwllnafgff .gt_footnote {
+#njaziuxwxa .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -4803,7 +4810,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mwllnafgff .gt_sourcenotes {
+#njaziuxwxa .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4816,64 +4823,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#mwllnafgff .gt_sourcenote {
+#njaziuxwxa .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mwllnafgff .gt_left {
+#njaziuxwxa .gt_left {
 text-align: left;
 }
-#mwllnafgff .gt_center {
+#njaziuxwxa .gt_center {
 text-align: center;
 }
-#mwllnafgff .gt_right {
+#njaziuxwxa .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#mwllnafgff .gt_font_normal {
+#njaziuxwxa .gt_font_normal {
 font-weight: normal;
 }
-#mwllnafgff .gt_font_bold {
+#njaziuxwxa .gt_font_bold {
 font-weight: bold;
 }
-#mwllnafgff .gt_font_italic {
+#njaziuxwxa .gt_font_italic {
 font-style: italic;
 }
-#mwllnafgff .gt_super {
+#njaziuxwxa .gt_super {
 font-size: 65%;
 }
-#mwllnafgff .gt_footnote_marks {
+#njaziuxwxa .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#mwllnafgff .gt_asterisk {
+#njaziuxwxa .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#mwllnafgff .gt_indent_1 {
+#njaziuxwxa .gt_indent_1 {
 text-indent: 5px;
 }
-#mwllnafgff .gt_indent_2 {
+#njaziuxwxa .gt_indent_2 {
 text-indent: 10px;
 }
-#mwllnafgff .gt_indent_3 {
+#njaziuxwxa .gt_indent_3 {
 text-indent: 15px;
 }
-#mwllnafgff .gt_indent_4 {
+#njaziuxwxa .gt_indent_4 {
 text-indent: 20px;
 }
-#mwllnafgff .gt_indent_5 {
+#njaziuxwxa .gt_indent_5 {
 text-indent: 25px;
 }
-#mwllnafgff .katex-display {
+#njaziuxwxa .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#mwllnafgff div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#njaziuxwxa div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -5093,20 +5100,20 @@ N = 59<span class="gt_footnote_marks" style="white-space:nowrap;font-style:itali
 <span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>table_missing_acupuncture</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output-display">
-<div id="uftbzpflcu" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#uftbzpflcu table {
+<div id="cqmvzqapae" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#cqmvzqapae table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#uftbzpflcu thead, #uftbzpflcu tbody, #uftbzpflcu tfoot, #uftbzpflcu tr, #uftbzpflcu td, #uftbzpflcu th {
+#cqmvzqapae thead, #cqmvzqapae tbody, #cqmvzqapae tfoot, #cqmvzqapae tr, #cqmvzqapae td, #cqmvzqapae th {
 border-style: none;
 }
-#uftbzpflcu p {
+#cqmvzqapae p {
 margin: 0;
 padding: 0;
 }
-#uftbzpflcu .gt_table {
+#cqmvzqapae .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -5131,11 +5138,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#uftbzpflcu .gt_caption {
+#cqmvzqapae .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#uftbzpflcu .gt_title {
+#cqmvzqapae .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -5146,7 +5153,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#uftbzpflcu .gt_subtitle {
+#cqmvzqapae .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -5157,7 +5164,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#uftbzpflcu .gt_heading {
+#cqmvzqapae .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -5168,12 +5175,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#uftbzpflcu .gt_bottom_border {
+#cqmvzqapae .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uftbzpflcu .gt_col_headings {
+#cqmvzqapae .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -5187,7 +5194,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#uftbzpflcu .gt_col_heading {
+#cqmvzqapae .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5206,7 +5213,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#uftbzpflcu .gt_column_spanner_outer {
+#cqmvzqapae .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5217,13 +5224,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#uftbzpflcu .gt_column_spanner_outer:first-child {
+#cqmvzqapae .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#uftbzpflcu .gt_column_spanner_outer:last-child {
+#cqmvzqapae .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#uftbzpflcu .gt_column_spanner {
+#cqmvzqapae .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -5234,10 +5241,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#uftbzpflcu .gt_spanner_row {
+#cqmvzqapae .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#uftbzpflcu .gt_group_heading {
+#cqmvzqapae .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5262,7 +5269,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#uftbzpflcu .gt_empty_group_heading {
+#cqmvzqapae .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -5276,13 +5283,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#uftbzpflcu .gt_from_md > :first-child {
+#cqmvzqapae .gt_from_md > :first-child {
 margin-top: 0;
 }
-#uftbzpflcu .gt_from_md > :last-child {
+#cqmvzqapae .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#uftbzpflcu .gt_row {
+#cqmvzqapae .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5300,7 +5307,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#uftbzpflcu .gt_stub {
+#cqmvzqapae .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5312,7 +5319,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uftbzpflcu .gt_stub_row_group {
+#cqmvzqapae .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5325,13 +5332,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#uftbzpflcu .gt_row_group_first td {
+#cqmvzqapae .gt_row_group_first td {
 border-top-width: 2px;
 }
-#uftbzpflcu .gt_row_group_first th {
+#cqmvzqapae .gt_row_group_first th {
 border-top-width: 2px;
 }
-#uftbzpflcu .gt_summary_row {
+#cqmvzqapae .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -5340,14 +5347,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uftbzpflcu .gt_first_summary_row {
+#cqmvzqapae .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#uftbzpflcu .gt_first_summary_row.thick {
+#cqmvzqapae .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#uftbzpflcu .gt_last_summary_row {
+#cqmvzqapae .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5356,7 +5363,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uftbzpflcu .gt_grand_summary_row {
+#cqmvzqapae .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -5365,7 +5372,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uftbzpflcu .gt_first_grand_summary_row {
+#cqmvzqapae .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5374,7 +5381,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#uftbzpflcu .gt_last_grand_summary_row_top {
+#cqmvzqapae .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5383,10 +5390,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#uftbzpflcu .gt_striped {
+#cqmvzqapae .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#uftbzpflcu .gt_table_body {
+#cqmvzqapae .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -5394,7 +5401,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#uftbzpflcu .gt_footnotes {
+#cqmvzqapae .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5407,7 +5414,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#uftbzpflcu .gt_footnote {
+#cqmvzqapae .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -5415,7 +5422,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uftbzpflcu .gt_sourcenotes {
+#cqmvzqapae .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5428,64 +5435,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#uftbzpflcu .gt_sourcenote {
+#cqmvzqapae .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#uftbzpflcu .gt_left {
+#cqmvzqapae .gt_left {
 text-align: left;
 }
-#uftbzpflcu .gt_center {
+#cqmvzqapae .gt_center {
 text-align: center;
 }
-#uftbzpflcu .gt_right {
+#cqmvzqapae .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#uftbzpflcu .gt_font_normal {
+#cqmvzqapae .gt_font_normal {
 font-weight: normal;
 }
-#uftbzpflcu .gt_font_bold {
+#cqmvzqapae .gt_font_bold {
 font-weight: bold;
 }
-#uftbzpflcu .gt_font_italic {
+#cqmvzqapae .gt_font_italic {
 font-style: italic;
 }
-#uftbzpflcu .gt_super {
+#cqmvzqapae .gt_super {
 font-size: 65%;
 }
-#uftbzpflcu .gt_footnote_marks {
+#cqmvzqapae .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#uftbzpflcu .gt_asterisk {
+#cqmvzqapae .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#uftbzpflcu .gt_indent_1 {
+#cqmvzqapae .gt_indent_1 {
 text-indent: 5px;
 }
-#uftbzpflcu .gt_indent_2 {
+#cqmvzqapae .gt_indent_2 {
 text-indent: 10px;
 }
-#uftbzpflcu .gt_indent_3 {
+#cqmvzqapae .gt_indent_3 {
 text-indent: 15px;
 }
-#uftbzpflcu .gt_indent_4 {
+#cqmvzqapae .gt_indent_4 {
 text-indent: 20px;
 }
-#uftbzpflcu .gt_indent_5 {
+#cqmvzqapae .gt_indent_5 {
 text-indent: 25px;
 }
-#uftbzpflcu .katex-display {
+#cqmvzqapae .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#uftbzpflcu div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#cqmvzqapae div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -6296,495 +6303,6 @@ N = 1<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic
 6 control     FALSE    TRUE        15
 7 control     TRUE     FALSE        3
 8 control     TRUE     TRUE        36</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create Table 1, which lists baseline characteristics by treatment group</span></span>
-<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>table1 <span class="ot">&lt;-</span> acupunc <span class="sc">%&gt;%</span> </span>
-<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (baseline)</span><span class="st">`</span> <span class="ot">=</span> pk1) <span class="sc">%&gt;%</span> </span>
-<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (3 months)</span><span class="st">`</span> <span class="ot">=</span> pk2) <span class="sc">%&gt;%</span> </span>
-<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">headache score (1 year)</span><span class="st">`</span> <span class="ot">=</span> pk5) <span class="sc">%&gt;%</span> </span>
-<span id="cb60-6"><a href="#cb60-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tbl_summary</span>(</span>
-<span id="cb60-7"><a href="#cb60-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">include =</span> <span class="fu">c</span>(age, sex, chronicity, <span class="st">`</span><span class="at">headache score (baseline)</span><span class="st">`</span>, </span>
-<span id="cb60-8"><a href="#cb60-8" aria-hidden="true" tabindex="-1"></a>                <span class="st">`</span><span class="at">headache score (3 months)</span><span class="st">`</span>, <span class="st">`</span><span class="at">headache score (1 year)</span><span class="st">`</span>), </span>
-<span id="cb60-9"><a href="#cb60-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">missing_stat =</span> <span class="st">&quot;{N_miss} ({p_miss}%)&quot;</span>, <span class="co"># show % missing</span></span>
-<span id="cb60-10"><a href="#cb60-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> group)</span>
-<span id="cb60-11"><a href="#cb60-11" aria-hidden="true" tabindex="-1"></a>table1</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output-display">
-<div id="tiycrynwne" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#tiycrynwne table {
-font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
--webkit-font-smoothing: antialiased;
--moz-osx-font-smoothing: grayscale;
-}
-#tiycrynwne thead, #tiycrynwne tbody, #tiycrynwne tfoot, #tiycrynwne tr, #tiycrynwne td, #tiycrynwne th {
-border-style: none;
-}
-#tiycrynwne p {
-margin: 0;
-padding: 0;
-}
-#tiycrynwne .gt_table {
-display: table;
-border-collapse: collapse;
-line-height: normal;
-margin-left: auto;
-margin-right: auto;
-color: #333333;
-font-size: 16px;
-font-weight: normal;
-font-style: normal;
-background-color: #FFFFFF;
-width: auto;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #A8A8A8;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #A8A8A8;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-}
-#tiycrynwne .gt_caption {
-padding-top: 4px;
-padding-bottom: 4px;
-}
-#tiycrynwne .gt_title {
-color: #333333;
-font-size: 125%;
-font-weight: initial;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-color: #FFFFFF;
-border-bottom-width: 0;
-}
-#tiycrynwne .gt_subtitle {
-color: #333333;
-font-size: 85%;
-font-weight: initial;
-padding-top: 3px;
-padding-bottom: 5px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-color: #FFFFFF;
-border-top-width: 0;
-}
-#tiycrynwne .gt_heading {
-background-color: #FFFFFF;
-text-align: center;
-border-bottom-color: #FFFFFF;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#tiycrynwne .gt_bottom_border {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#tiycrynwne .gt_col_headings {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#tiycrynwne .gt_col_heading {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 6px;
-padding-left: 5px;
-padding-right: 5px;
-overflow-x: hidden;
-}
-#tiycrynwne .gt_column_spanner_outer {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-padding-top: 0;
-padding-bottom: 0;
-padding-left: 4px;
-padding-right: 4px;
-}
-#tiycrynwne .gt_column_spanner_outer:first-child {
-padding-left: 0;
-}
-#tiycrynwne .gt_column_spanner_outer:last-child {
-padding-right: 0;
-}
-#tiycrynwne .gt_column_spanner {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 5px;
-overflow-x: hidden;
-display: inline-block;
-width: 100%;
-}
-#tiycrynwne .gt_spanner_row {
-border-bottom-style: hidden;
-}
-#tiycrynwne .gt_group_heading {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-text-align: left;
-}
-#tiycrynwne .gt_empty_group_heading {
-padding: 0.5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: middle;
-}
-#tiycrynwne .gt_from_md > :first-child {
-margin-top: 0;
-}
-#tiycrynwne .gt_from_md > :last-child {
-margin-bottom: 0;
-}
-#tiycrynwne .gt_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-margin: 10px;
-border-top-style: solid;
-border-top-width: 1px;
-border-top-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-overflow-x: hidden;
-}
-#tiycrynwne .gt_stub {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-}
-#tiycrynwne .gt_stub_row_group {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-vertical-align: top;
-}
-#tiycrynwne .gt_row_group_first td {
-border-top-width: 2px;
-}
-#tiycrynwne .gt_row_group_first th {
-border-top-width: 2px;
-}
-#tiycrynwne .gt_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#tiycrynwne .gt_first_summary_row {
-border-top-style: solid;
-border-top-color: #D3D3D3;
-}
-#tiycrynwne .gt_first_summary_row.thick {
-border-top-width: 2px;
-}
-#tiycrynwne .gt_last_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#tiycrynwne .gt_grand_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#tiycrynwne .gt_first_grand_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-style: double;
-border-top-width: 6px;
-border-top-color: #D3D3D3;
-}
-#tiycrynwne .gt_last_grand_summary_row_top {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: double;
-border-bottom-width: 6px;
-border-bottom-color: #D3D3D3;
-}
-#tiycrynwne .gt_striped {
-background-color: rgba(128, 128, 128, 0.05);
-}
-#tiycrynwne .gt_table_body {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#tiycrynwne .gt_footnotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#tiycrynwne .gt_footnote {
-margin: 0px;
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#tiycrynwne .gt_sourcenotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#tiycrynwne .gt_sourcenote {
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#tiycrynwne .gt_left {
-text-align: left;
-}
-#tiycrynwne .gt_center {
-text-align: center;
-}
-#tiycrynwne .gt_right {
-text-align: right;
-font-variant-numeric: tabular-nums;
-}
-#tiycrynwne .gt_font_normal {
-font-weight: normal;
-}
-#tiycrynwne .gt_font_bold {
-font-weight: bold;
-}
-#tiycrynwne .gt_font_italic {
-font-style: italic;
-}
-#tiycrynwne .gt_super {
-font-size: 65%;
-}
-#tiycrynwne .gt_footnote_marks {
-font-size: 75%;
-vertical-align: 0.4em;
-position: initial;
-}
-#tiycrynwne .gt_asterisk {
-font-size: 100%;
-vertical-align: 0;
-}
-#tiycrynwne .gt_indent_1 {
-text-indent: 5px;
-}
-#tiycrynwne .gt_indent_2 {
-text-indent: 10px;
-}
-#tiycrynwne .gt_indent_3 {
-text-indent: 15px;
-}
-#tiycrynwne .gt_indent_4 {
-text-indent: 20px;
-}
-#tiycrynwne .gt_indent_5 {
-text-indent: 25px;
-}
-#tiycrynwne .katex-display {
-display: inline-flex !important;
-margin-bottom: 0.75em !important;
-}
-#tiycrynwne div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
-height: 0px !important;
-}
-</style>
-
-<table class="gt_table caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="gt_col_headings header">
-<th id="label" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col"><strong>Characteristic</strong></th>
-<th id="stat_1" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>acupuncture</strong><br>
-N = 194<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
-<th id="stat_2" class="gt_col_heading gt_columns_bottom_border gt_center" data-quarto-table-cell-role="th" scope="col"><strong>control</strong><br>
-N = 183<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
-</tr>
-</thead>
-<tbody class="gt_table_body">
-<tr class="odd">
-<td class="gt_row gt_left" headers="label">age</td>
-<td class="gt_row gt_center" headers="stat_1">48 (41, 53)</td>
-<td class="gt_row gt_center" headers="stat_2">48 (36, 54)</td>
-</tr>
-<tr class="even">
-<td class="gt_row gt_left" headers="label">sex</td>
-<td class="gt_row gt_center" headers="stat_1"><br>
-</td>
-<td class="gt_row gt_center" headers="stat_2"><br>
-</td>
-</tr>
-<tr class="odd">
-<td class="gt_row gt_left" headers="label">    female</td>
-<td class="gt_row gt_center" headers="stat_1">165 (85%)</td>
-<td class="gt_row gt_center" headers="stat_2">153 (84%)</td>
-</tr>
-<tr class="even">
-<td class="gt_row gt_left" headers="label">    male</td>
-<td class="gt_row gt_center" headers="stat_1">29 (15%)</td>
-<td class="gt_row gt_center" headers="stat_2">30 (16%)</td>
-</tr>
-<tr class="odd">
-<td class="gt_row gt_left" headers="label">chronicity</td>
-<td class="gt_row gt_center" headers="stat_1">20 (10, 31)</td>
-<td class="gt_row gt_center" headers="stat_2">20 (10, 31)</td>
-</tr>
-<tr class="even">
-<td class="gt_row gt_left" headers="label">headache score (baseline)</td>
-<td class="gt_row gt_center" headers="stat_1">21 (15, 33)</td>
-<td class="gt_row gt_center" headers="stat_2">22 (16, 36)</td>
-</tr>
-<tr class="odd">
-<td class="gt_row gt_left" headers="label">headache score (3 months)</td>
-<td class="gt_row gt_center" headers="stat_1">15 (9, 23)</td>
-<td class="gt_row gt_center" headers="stat_2">19 (12, 33)</td>
-</tr>
-<tr class="even">
-<td class="gt_row gt_left" headers="label">    Unknown</td>
-<td class="gt_row gt_center" headers="stat_1">30 (15%)</td>
-<td class="gt_row gt_center" headers="stat_2">39 (21%)</td>
-</tr>
-<tr class="odd">
-<td class="gt_row gt_left" headers="label">headache score (1 year)</td>
-<td class="gt_row gt_center" headers="stat_1">12 (7, 22)</td>
-<td class="gt_row gt_center" headers="stat_2">17 (10, 29)</td>
-</tr>
-<tr class="even">
-<td class="gt_row gt_left" headers="label">    Unknown</td>
-<td class="gt_row gt_center" headers="stat_1">42 (22%)</td>
-<td class="gt_row gt_center" headers="stat_2">51 (28%)</td>
-</tr>
-</tbody><tfoot>
-<tr class="gt_footnotes odd">
-<td colspan="3" class="gt_footnote"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span> Median (Q1, Q3); n (%)</td>
-</tr>
-</tfoot>
-
-</table>
-
-</div>
 </div>
 </div>
 </section>
