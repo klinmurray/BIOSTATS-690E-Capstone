@@ -1,0 +1,375 @@
+---
+title: "A Mixed-Model Reanalysis of a Randomized Controlled Trial evaluating Acupuncture for Chronic Migraine in Primary Care"
+author: "Kiera Murray"
+date: last-modified
+bibliography: references.bib
+format:
+  html:
+    embed-resources: true
+    code-fold: false
+    toc: true
+    toc-depth: 4
+    toc-location: left
+---
+
+```{r, echo=FALSE}
+# Code to generate tables for final manuscript
+
+# Load packages
+pacman::p_load(here, tidyverse, gtsummary, kableExtra, presize)
+
+# Load data
+load(here("data", "processed", "acupunc.RData"))
+
+# Create Table 1, which lists baseline characteristics by treatment group
+table1 <- acupunc %>% 
+  rename(`baseline headache severity score` = pk1) %>% 
+  tbl_summary(
+    include = c(age, sex, chronicity, `baseline headache severity score`), 
+    missing_stat = "{N_miss} ({p_miss}%)", # show % missing
+    by = group)
+
+# Create a table for missingness over time
+table_miss <- acupunc %>% 
+  rename(`headache severity score (baseline)` = pk1) %>% 
+  rename(`headache severity score (3 months)` = pk2) %>% 
+  rename(`headache severity score (1 year)` = pk5) %>% 
+  tbl_summary(
+    include = c(`headache severity score (baseline)`, 
+                `headache severity score (3 months)`, 
+                `headache severity score (1 year)`), 
+    missing_stat = "{N_miss} ({p_miss}%)", # show % missing
+    by = group)
+
+# Load and format table for comparing the 3 single random effect models
+load(here("tables", "random_models_comparison.RData"))
+random_models_comparison$`Model's random effect` <- 
+  c("patient", "GP", "acupuncturist")
+random_models_comparison <- random_models_comparison %>% 
+  mutate(`Unadjusted ICC (95% CI)` = paste0(
+    unadjusted_icc, " (", round(unadjusted_icc_ci_lower, 3), ", ",
+    round(unadjusted_icc_ci_upper, 3), ")")) %>% 
+  select(`Model's random effect`, aic, group_var, residual_var, 
+         adjusted_icc, `Unadjusted ICC (95% CI)`) %>% 
+  rename(AIC = aic, 
+         `Group Variance` = group_var,
+         `Residual Variance` = residual_var,
+         `Adjusted ICC` = adjusted_icc)
+```
+
+# Introduction
+
+Migraine is a prevalent and disabling neurological disorder characterized by symptoms including headache aggravated by physical activity, photophobia, phonophobia, nausea, vomiting, and, in some cases, aura [@onan2023]. It is more common among females, with an estimated female-to-male ratio of approximately 3:1, and often begins during a person’s twenties. Psychological factors such as stress may contribute to migraine onset or exacerbation.
+
+The global burden of migraine is substantial. Nearly one billion individuals were estimated to have migraine in 2016, and the condition caused approximately 45.1 million years lived with disability (YLDs) worldwide that year [@stovner2018]. Headache disorders are particularly burdensome among women aged 15 to 49, with migraine accounting for approximately 20.3 million YLDs in this demographic: nearly 10% of all YLDs among women in that age range. Consistent with these findings, the 2019 Global Burden of Disease review identified headache disorders among the leading causes of disability-adjusted life years for people aged 10 to 49 [@onan2023]. Migraine had an age-standardized rate of 754 YLDs per 100,000 people in 2019, representing a 7.7% increase since 1990. These figures demonstrate the importance of evaluating treatments that can reduce migraine frequency, severity, and associated disability.
+
+Although drug therapy remains the primary treatment for migraine, existing medications may produce unwanted effects and may exacerbate headache pain in individuals with chronic migraine [@urits2020]. Consequently, acupuncture has received increasing attention as a possible adjunctive or alternative treatment. Acupuncture involves stimulating selected points on the body through the insertion and manipulation of fine needles or, in some cases, the application of pressure. Traditional explanations describe acupuncture as restoring the balance and flow of qi and harmonizing yin and yang. From a Western physiological perspective, acupuncture may stimulate high-threshold, small-diameter nerves and activate brain structures associated with endogenous opioid release.
+
+Existing research suggests that acupuncture may reduce the duration and frequency of migraine attacks and is generally well tolerated when performed by a properly trained provider. However, determining whether these benefits result from acupuncture-specific physiological effects or from nonspecific factors—such as patient expectations, treatment attention, and the experience of receiving needling—is a central methodological challenge. In particular, comparisons with sham acupuncture are necessary to distinguish the effects of acupuncture at therapeutically selected points from effects associated with needling or placebo treatment.
+
+This issue motivates the present reanalysis of a trial conducted by Vickers et al. (2004). In the original study, 401 patients with chronic headache, predominantly migraine, were randomly assigned to receive standard care alongside up to 12 acupuncture treatments over three months, or standard care only. At 12 months, the acupuncture group had a lower mean headache score than the control group, corresponding to a 34% versus 16% reduction from baseline and an adjusted between-group difference of 4.6 points [@vickers2004]. Because the Vickers trial included a standard care only control group but no placebo or sham-acupuncture group, its findings demonstrate an association between acupuncture treatment and improved outcomes but cannot by themselves establish that the benefits were specific to acupuncture needling. Therefore, this project will analyze the Vickers data using a mixed model approach to determine the variance among individual acupuncturists and standard care providers. A small variance among acupuncturists would indicate that the science and established techniques are effective regardless of who performs them, but a large variance could suggest that the attitude of an individual acupuncturist plays a significant role, perhaps supporting a placebo mechanism for acupuncture [@benedetti2022].
+
+Finally, a mixed-model design provides two additional benefits. Firstly, it allows us to account for correlation within patients, within general practitioners, and within acupuncturists, which the original ANCOVA design was not able to account for. Secondly, a repeated-measures design allows us to consider data from all patients, not just those with non-missing 1-year follow-up.
+
+# Methods
+
+## Study Design
+
+Our analysis uses publicly available data from a randomized controlled trial [@causeweb]. The trial objective was to “determine the effects of a policy of 'use acupuncture' on headache, health status, days off sick and resource use compared to a policy of 'avoid acupuncture'” [@vickers1999]. A total of 401 patients with chronic migraine or tension-type headache were randomized to either a treatment group receiving acupuncture alongside standard care, or a treatment group receiving standard care only. Our analysis additionally removed 24 tension-type patients for the sake of better generalizability, leaving a sample of 377 migraine patients randomized to either acupuncture and standard care or to standard care only. Participants were not blinded to their treatment group assignment. The primary outcome measure was the change in mean daily headache score and frequency between baseline and 1-year follow-up. In our analysis we additionally consider the intermittent outcome of headache score at 3-months follow-up.
+
+![Vickers et al. (2004) study design](figures/studydesign.png){#fig-studydesign width="80%"}
+
+The data displayed a multilevel nesting structure. Each participating GP (general practice, i.e. standard care provider) sent roughly half their eligible patients to the acupuncture group and half to the control group. Each participating acupuncturist was assigned to one or more GPs, and treated all acupuncture-group patients from her assigned GP(s).
+
+![Nesting example for Vickers et al. (2004)](figures/nesting.png){#fig-nesting width="70%"}
+
+## Specific Aims & Hypotheses
+
+The aim of our analysis is to evaluate the influence of GP effect on treatment and to evaluate the variability of acupuncturist effect within the treatment group. To this end, we analysed the Vickers trial data using a mixed model approach to determine the effect of treatment, as well as to obtain individual effect and overall variance estimates for GPs and acupuncturists.
+
+We hypothesized that the individual GP effects would be minimal, since different GPs presumably offer comparable care. We also hypothesized that because acupuncture is likely an effective treatment [@urits2020], the general treatment effect of acupuncture would be much larger than the individual acupuncturist effects. In other words, we hypothesized that an effective treatment would be effective regardless of who performed it.
+
+Conversely, considerable variance in individual acupuncturist effects may indicate that acupuncture is not a standardized science, and that the technique or attitude of an individual is more important than receiving the treatment in general. In this case, any observed acupuncture treatment effect may be due to a placebo effect or unstandardized practice. However, large variance in GP effects would indicate that the types of care offered in general practice are also subject to individual differences, which could call into question a conclusion that large variance on acupuncture effect indicates a placebo mechanism.
+
+## Description of Sample & Data Set
+
+The original trial included patients with chronic headache from general practices (GPs) across England and Wales [@vickers1999]. Recruitment took place between November 1999 and January 2001. GPs taking part in the study could not offer headache patients access to acupuncture during the trial. GPs searched their electronic databases to identify potential participants, then sent letters to suitable patients, providing information about the trial. A researcher at the study center conducted recruitment interviews, eligibility screening, and baseline assessment by telephone. Patients' conditions were diagnosed as migraine or tension-type headache, following criteria of the International Headache Society.
+
+A total of 401 patients were ultimately included in the study and randomized to either acupuncture or control. Randomization took place by a randomized, minimization algorithm using sex, age, chronicity, severity, migraine diagnosis, and number of patients per group as the minimized variables.
+
+Patients in the treatment group received both standard care from their GP and acupuncture treatment from their assigned acupuncturist. The number (up to 12) and type of acupuncture treatments given were chosen by the acupuncturist. Acupuncturists were all advanced members of the Acupuncture Association of Chartered Physiotherapists who had completed a minimum of 200 hours of post-graduate training in acupuncture that included the theory and practice of traditional Chinese medicine. Vickers et al. expected that almost all treatment would be undertaken in the first three months. Patients in the treatment group also received any further care that their GP felt was appropriate.
+
+Patients in the control group received only standard care from their GP and did not see an acupuncturist. They received usual care at the discretion of their practitioner except that they were not referred to acupuncture.
+
+The publicly available data that we used in our analysis includes baseline information as well as headache frequency and severity scores at 3-months follow-up and 1-year follow-up, and patient, GP, and acupuncturist ID codes [@causeweb].
+
+## Eligibility Criteria
+
+The original inclusion criteria from Vickers were: 18 to 65 years old, contactable by telephone, headache onset at least 1 year prior at age less than 50, two headaches per month in the previous 6 months, and adequate data completion and headache severity during pre-randomization baseline [@vickers1999].
+
+The original exclusion criteria from Vickers were: pregnancy or malignancy, cluster headache, serious pathological etiology, cranial neuralgia, and acupuncture treatment in the past year. Furthermore, in our analysis we excluded the 24 patients with tension-type headache so that we could focus on migraine patients. Thus, our final sample consisted of 377 patients with migraine.
+
+## Description of Variables
+
+### Outcome variables for repeated measures
+
+The outcome in our analysis was the headache severity score, which was measured over a 4-week assessment period at baseline, after 3 months, and after 1 year [@vickers1999]. The headache severity score takes into account both the number of headaches and how debilitating each one was on the Likert scale. In other words, the severity score is calculated as the sum of Likert scores of all headaches experienced during the 4-week assessment period.
+
+Headache severity was self-assessed. Patients completed a daily diary for 4 weeks preceding randomization, for a 4-week period at 3 months, and for a 4-week period at 1 year. The diary assessed headache four times a day using the Likert scale. According to Vickers, this diary system has been widely used in headache research and has been extensively validated.
+
+### Exposure variable
+
+Our main study aim is to determine the effect of treatment (acupuncture vs. no acupuncture) on headache severity score over time. Therefore, our exposure variable is the treatment group.
+
+### Random effects
+
+We are also interested in individual effects and overall variances of GP and acupuncturist, so our random effects are: treatment group, GP ID code, and acupuncturist ID code. All patients have an associated GP ID code, but only patients in the acupuncture treatment group have an associated acupuncturist ID code.
+
+### Covariates
+
+Covariates include: patient age, sex, chronicity (i.e. years lived with headache disorder), and baseline headache score. These variables were used for minimized randomization in the original Vickers trial. Therefore, they will be included as predictors in statistical models when appropriate, but we are not interested in their fitted effects.
+
+## Statistical Analysis
+
+Univariate and bivariate analysis involved observing the distributions of each variable alone and within treatment groups.
+
+Multivariate modeling began by replicating the ANCOVA analysis described in @vickers2004 using both the original dataset and our migraine-only data. The outcome variable was headache severity score at 1 year. The main predictor was the treatment group. Covariates were patient age, sex, chronicity, and baseline headache severity score.
+
+Our analysis then attempted to improve on the original analysis by fitting a linear mixed model.
+
+Before adding random effects, we began by fitting a simple linear model containing only the fixed effects (@eq-simplemodel). The outcome variable was headache severity score, recorded at 3 time points: baseline, 3-month follow-up, and 1-year follow-up. The main predictors were the treatment group and time (baseline, 3 months, or 1 year). Covariates were patient age, sex, and chronicity. We used cluster-robust standard errors on the coefficient estimates to account for within-patient correlation [@sandwich].
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(treatment_{i} = \text{control}) \\ 
+&+ \beta_{2}I(time_{j} = \text{3 months}) \\
+&+ \beta_{3}I(time_{j} = \text{1 year}) \\
+&+ \beta_{4}I(treatment_{i} = \text{control}) I(time_{j} = \text{3 months}) \\
+&+ \beta_{5}I(treatment_{i} = \text{control}) I(time_{j} = \text{1 year}) \\
+&+ \beta_{6}age_{i} \\
+&+ \beta_{7}chronicity_{i} \\
+&+ \beta_{8}I(sex_{i} = \text{male})
+\end{aligned} 
+$$ {#eq-simplemodel}
+
+Next, we added a random effect for individual patient (@eq-idmodel). We first added random intercepts and then random slopes, using a likelihood ratio test to determine if adding a random slope improved the model compared to a random intercept only. We used residual variance and AIC to compare the patient-effect mixed model to our previous simple model.
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(treatment_{i} = \text{control}) \\ 
+&+ \beta_{2}I(time_{j} = \text{3 months}) \\
+&+ \beta_{3}I(time_{j} = \text{1 year}) \\
+&+ \beta_{4}I(treatment_{i} = \text{control}) I(time_{j} = \text{3 months}) \\
+&+ \beta_{5}I(treatment_{i} = \text{control}) I(time_{j} = \text{1 year}) \\
+&+ \beta_{6}age_{i} \\
+&+ \beta_{7}chronicity_{i} \\
+&+ \beta_{8}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,Patient} \\ 
+&+ b_{1i,Patient}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Patient}I(time_{j} = \text{1 year})
+\end{aligned} 
+$$ {#eq-idmodel}
+
+We then added random intercepts and slopes for GP (@eq-gpidmodel). We used likelihood ratio tests to determine if these additional random effects improved the model performance.
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(treatment_{i} = \text{control}) \\ 
+&+ \beta_{2}I(time_{j} = \text{3 months}) \\
+&+ \beta_{3}I(time_{j} = \text{1 year}) \\
+&+ \beta_{4}I(treatment_{i} = \text{control}) I(time_{j} = \text{3 months}) \\
+&+ \beta_{5}I(treatment_{i} = \text{control}) I(time_{j} = \text{1 year}) \\
+&+ \beta_{6}age_{i} \\
+&+ \beta_{7}chronicity_{i} \\
+&+ \beta_{8}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,Patient} \\ 
+&+ b_{1i,Patient}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Patient}I(time_{j} = \text{1 year}) \\ 
+&+ b_{0i,GP} \\ 
+&+ b_{1i,GP}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,GP}I(time_{j} = \text{1 year}) 
+\end{aligned} 
+$$ {#eq-gpidmodel}
+
+Next, we conducted our analysis of the acupuncturist effect by first restricting to only patients in the treatment group, i.e. those who saw an acupuncturist. We began with the optimal model from above, and then followed the same procedure to determine if acupuncturist was best modeled as a random intercept or random intercept and slope. @eq-acumodel shows what this model might look like if all previous random effects were found by likelihood ratio test to improve the model.
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(time_{j} = \text{3 months}) \\
+&+ \beta_{2}I(time_{j} = \text{1 year}) \\
+&+ \beta_{3}age_{i} \\
+&+ \beta_{4}chronicity_{i} \\
+&+ \beta_{5}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,Patient} \\ 
+&+ b_{1i,Patient}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Patient}I(time_{j} = \text{1 year}) \\ 
+&+ b_{0i,GP} \\ 
+&+ b_{1i,GP}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,GP}I(time_{j} = \text{1 year}) \\ 
+&+ b_{0i,Acupuncturist} \\ 
+&+ b_{1i,Acupuncturist}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Acupuncturist}I(time_{j} = \text{1 year}) 
+\end{aligned} 
+$$ {#eq-acumodel}
+
+During analysis, however, we found that the sample size was insufficient to fit the desired acupuncture-only model (@eq-acumodel). As a workaround, we instead fit three models, each with only one of the random effects of interest (@eq-idonlymodel, @eq-gponlymodel, @eq-acuonlymodel). All three models were fitted on the acupuncture-only data to maintain comparability. We then compared these three models using residual variance, AIC, and ICC.
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(time_{j} = \text{3 months}) \\
+&+ \beta_{2}I(time_{j} = \text{1 year}) \\
+&+ \beta_{3}age_{i} \\
+&+ \beta_{4}chronicity_{i} \\
+&+ \beta_{5}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,Patient} \\ 
+&+ b_{1i,Patient}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Patient}I(time_{j} = \text{1 year})
+\end{aligned} 
+$$ {#eq-idonlymodel}
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(time_{j} = \text{3 months}) \\
+&+ \beta_{2}I(time_{j} = \text{1 year}) \\
+&+ \beta_{3}age_{i} \\
+&+ \beta_{4}chronicity_{i} \\
+&+ \beta_{5}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,GP} \\ 
+&+ b_{1i,GP}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,GP}I(time_{j} = \text{1 year})
+\end{aligned} 
+$$ {#eq-gponlymodel}
+
+$$
+\begin{aligned}
+score_{ij} = \beta_{0} &+ \beta_{1}I(time_{j} = \text{3 months}) \\
+&+ \beta_{2}I(time_{j} = \text{1 year}) \\
+&+ \beta_{3}age_{i} \\
+&+ \beta_{4}chronicity_{i} \\
+&+ \beta_{5}I(sex_{i} = \text{male}) \\ 
+&+ b_{0i,Acupuncturist} \\ 
+&+ b_{1i,Acupuncturist}I(time_{j} = \text{3 months}) \\ 
+&+ b_{2i,Acupuncturist}I(time_{j} = \text{1 year})
+\end{aligned} 
+$$ {#eq-acuonlymodel}
+
+Results of interest were treatment effect (from the full data model), individual effects and ICC among GPs from both the full data and acupuncture-only models, and individual effects and ICC among acupuncturists from the acupuncture-only model. Confidence intervals for fixed effect estimates and ICCs were also calculated and interpreted.
+
+Finally, we planned to conduct sensitivity analysis by refitting the model—first on only patients with no missing data, and then using multiple imputation. However, we were unable to complete these analyses in time.
+
+# Power Calculation
+
+We begin our power calculation by attempting to replicate the original power analysis from [@vickers1999]. The authors calculated that with alpha = 5% and power = 90%, 288 patients would be needed for evaluation. They then assumed a 25% drop-out rate and found that they would need to randomize 394 patients, which was then rounded up to 400.
+
+Vickers’ original sample size calculation can be closely reconstructed using a t-test approach with pooled standard deviation. The original calculation assumed a control mean of 30 with standard deviation 53 and an acupuncture mean of 52 with standard deviation 64 based on previous research. Using the pooled standard deviation, calculated as 58.81, the standardized mean difference was 0.374. A two-sample t-test with a two-sided α of 0.05 and 90% power produced a required sample size of 151 subjects per arm, or 302 subjects in total. Accounting for a 25% drop-out rate, a total of 404 patients would need to be randomized.
+
+Our results differ slightly from the original paper's, because there are barriers to exactly reproducing the original analysis. Firstly, the original researchers did not state the statistical test used to calculate sample size, so it is possible that they used an approach other than the t-test. Additionally, accounting for a 25% drop-out rate on 288 required evaluable subjects results in 384 subjects to be randomized, not 394 as stated in the protocol. It is possible that the reported 394 is a typo. Either way this calls into question the reliability of other figures reported in the protocol. However, our final results are still quite close to those of Vickers et al.
+
+Next, we attempted to produce a power analysis for our mixed model. It is beyond the scope of this research to conduct a simulation-based investigation into power and sample size for a mixed model. However, our fitted mixed model will provide an intraclass correlation coefficient (ICC), so confidence intervals for the ICC are explored in @fig-iccplot below [@presize].
+
+![ICC power analysis](figures/iccplot.png){#fig-iccplot}
+
+From the available trial data, our primary mixed model analysis involved n = 337 migraine patients and k = 3 repeated measures. We also conducted analysis on the acupuncture patients only, for a sample size of 194. The above chart can be used to determine the width of the 95% confidence interval around the fitted unadjusted ICC determined by the model.
+
+The confidence interval is never egregiously wide, so we have reasonable precision across a range of ICC values to generate insights into GP and acupuncturist effects. However, our precision is lowest around ICC = 0.25, while ICC values above 0.5 rapidly increase in precision. Therefore, our ability to rule out unstable estimates is greatest at high ICC values.
+
+# Results
+
+## Exploratory data analysis
+
+![Flow of participants through the study](figures/myflowchart.png){#fig-myflowchart}
+
+After excluding 24 tension-type headache patients, we had a final analytic sample size of 377. The sample was 84% female, with a median age of 48 years old, and median chronicity (years lived with headache disorder) of 20 years. Baseline characteristics were comparable between treatment groups (@tbl-baseline) as well as by patient sex.
+
+```{r, echo=FALSE}
+#| label: tbl-baseline
+#| tbl-cap: "Baseline characteristics by treatment group"
+
+table1
+```
+
+The study involved 35 different GPs and 12 different acupuncturists. Within each GP, patients were well-balanced between acupuncture and control treatment groups. Numbers of patients per GP and patients and GPs per acupuncturist were somewhat imbalanced, ranging from 1 to 41 (median: 6) patients per GP, 1 to 42 (median: 15.5) patients per acupuncturist, and 1 to 5 (median: 2.5) GPs per acupuncturist.
+
+Patients in the control group were more likely to have missing outcomes than patients in the acupuncture group (@tbl-missingness). Missingness was reasonably consistent across individual GPs and acupuncturists.
+
+```{r, echo=FALSE}
+#| label: tbl-missingness
+#| tbl-cap: "Missingness over time"
+
+table_miss
+```
+
+## Reproducing the ANCOVA analysis from Vickers et al. (2004)
+
+Our efforts to reproduce the original analysis from @vickers2004 were successful. Using an ANCOVA analysis on both migraine and tension-type headache patients, we found a significant preventative effect of acupuncture on migraine at 1-year follow-up (p = 0.0002). As in Vickers et al. (2004), we found that Likeart headache scores fell by 34% in the acupuncture group compared with 16% in the control group.
+
+Restricting the analysis to migraine patients produced similar results, likely because migraine patients made up a large majority (94%) of the original sample.
+
+## Mixed Model Analysis
+
+We fit the simple model and mixed models with random intercepts for individual patient and GP as planned. We were unable to fit random slopes for patient or GP effects because we did not have enough data to estimate so many parameters.
+
+![Predictons from simple models, patient effect mixed model, and patient + GP mixed model](figures/predictions_comparison_plot.png){#fig-predcompplot.png}
+
+The variance on the random effect of Patient ID is vastly larger than the variance on GP effect, and substantially larger than the residual variance (@tbl-variance_comparison). This shows that a majority of the random variation in the model can be explained by individual patient differences, while barely any variation can be explained by GP differences. In fact, a likelihood ratio test showed that the model without a GP random effect fits no better than the one with GP (p = 0.96). Thus we can conclude that different GPs offer similar care, and infer that their care is well standardized.
+
+| Random effect       | Variance | Adjusted ICC |
+|---------------------|----------|--------------|
+| Patient (Intercept) | 187.4    | 0.724        |
+| GP (Intercept)      | 1.2      | 0.005        |
+| Residual            | 70.2     | \-           |
+
+: Variance and adjusted ICC for random effects in patient + GP mixed model. {#tbl-variance_comparison}
+
+![Model predictions example with GP effect. The faint lines illustrate individual patients’ actual scores, while the bold lines illustrate predicted scores for each (GP, group) combination.](figures/gpclustering.png){#fig-gpclustering}
+
+@fig-gpclustering shows how the difference between GPs is much smaller than the treatment group difference, indicating that one’s treatment group has a much greater effect on their predicted headache score than their GP does.
+
+The predicted acupuncture and control group lines are not parallel, because the model contains a group by time interaction, allowing the group difference to vary across time. However, the GP lines are parallel because the model lacks a GP by time interaction (i.e. random slope), requiring the difference between GPs to be constant across all time points.
+
+GPs 22 and 28 were specifically chosen for @fig-gpclustering because they have an especially large difference in their individual random intercepts. Most pairs of GPs are so similar that their differences would be nearly imperceptible in a visualization.
+
+Our next aim was to restrict to acupuncture patients only and then fit a model that included a random effect for acupuncturist. This would allow us to observe the variation among acupuncturists and compare it to the variation among GPs and individual patients. However, there was insufficient data to estimate random intercepts for patient, GP, and acupuncturist.
+
+To address this limitation, we instead fit 3 models, each including all fixed effects and only one of the above random effects, and compared their residual variances (@tbl-random_models_comparison).
+
+```{r, echo=FALSE}
+#| label: tbl-random_models_comparison
+#| tbl-cap: "Variance information for single random effect models"
+
+knitr::kable(random_models_comparison) %>% kable_styling()
+```
+
+The model with Patient ID only has by far the smallest residual variance, indicating that patients show far more variation than do GPs or acupuncturists. These results are consistent with our earlier mixed model. Interestingly, the residual variance for the acupuncturist-only model is even larger than that of the GP-only model, indicating that acupuncturists show even less variation than do GPs. Therefore, we conclude that acupuncturists, like GPs, show a consistent standard of care. This may support the idea that the therapeutic effect of acupuncture is due to a physiological mechanism and not a placebo.
+
+# Discussion
+
+We found that patients receiving standard care showed improvement in headache score over time compared with standard care only. Score difference: 6.97 (standard error: 0.91) at 3 months; 8.72 (standard error: 0.94) at 1 year. Our findings are consistent with literature on the effectiveness of acupuncture [@huang2020]. Furthermore, our mixed model approach found that the variation between individual subjects is vastly greater than the variation between different GPs or acupuncturists. This may indicate that the effectiveness of acupuncture is due to a standard physiological mechanism, as opposed to a placebo effect which would potentially show more variation between individual acupuncturists [@benedetti2022]. Verum acupuncture has been shown to be more effective than sham acupuncture in other studies, which further supports the idea that the benefits of acupuncture are not merely a placebo [@zhao2017]. 
+
+Our mixed model approach has some strengths over Vickers’s original analysis. Our repeated measures design allowed us to use all available data from participants, rather than restricting to only participants with non-missing 1-year follow-up, because the model naturally imputes missing values over time. Thus our approach may be able to reduce selection bias due to complete case analysis. Additionally, we were able to account for potential correlation between patients from the same GP. We could separately identify the variation between individuals and GPs, offering more insight into the primary sources of variation in the study results and providing a “baseline” variation for presumably standardized GP care. Finally, a mixed model analysis allowed us to investigate the standardization (and thus the plausibility of a placebo-only mechanism) for acupuncture, without the need for a sham acupuncture group, which Vickers et al. considered both technically challenging and ethically questionable.
+
+Nevertheless, our study still has some limitations. There was insufficient data to fit models with random slopes, meaning we were unable to observe how patients, GPs, and acupuncturists may differ over time. Furthermore, there was insufficient data to fit a single model with random effects for patient, GP, and acupuncturist, meaning that we could not fully separate those effects from each other. However, this may be less of an issue than the lack of random slopes, since effects for individual GPs and acupuncturists were small. Future work may use bootstrapping to generate a larger sample, potentially alleviating these issues. An important next step would be to conduct a sensitivity analysis with complete cases only, as originally outlined in the protocol. 
+
+Finally, without a high-quality sham acupuncture group, any potential placebo effects of acupuncture cannot be fully separated from a physiological treatment effect. Therefore, our study relies on assumptions about the variability of placebo effects relative to true treatment to draw any conclusions about the potential placebo nature of acupuncture. This study, along with others, has provided some evidence to support the effectiveness of acupuncture, but future 
+
+# References
+
+::: {#refs}
+:::
+
+# Generative AI statement 
+
+Generative AI was used to assist with coding syntax. We used OpenAI's ChatGPT Luna in the Introduction section to summarize information from sources and polish prose.
+
+# Appendix: additional visualizations
+
+![Comparison between our patient + GP mixed model and Vickers's original ANCOVA analysis](figures/ancovacomparison.png){#fig-ancovacomparison}
+
+![Model diagnistics: predicted vs. actual score](figures/sanitycheck.png){#fig-sanitycheck}
+
+![Model predictions example with patient effect. Colored lines illustrate data for 3 randomly-chosen acupuncture patients from GP 18, while the bold black line illustrates the predicted scores for a generic acupuncture patient from GP 18.](figures/shrinkage.png){#fig-shrinkage}
+
+In @fig-shrinkage, note that every patient's predicted score line is parallel to the generic predicted score line, because the model lacks a patient by time interaction. Furthermore, every patient's predicted score line is closer to the generic prediction line than their actual data line is, which demonstrates the "shrinkage" property of random effects.
+
+
+

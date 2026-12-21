@@ -93,11 +93,27 @@ summary(acupunc)
 ```
 ```{r}
 # Create Table 1, which lists baseline characteristics by treatment group
-table1 <- acupunc %>% tbl_summary(
-  include = c(age, sex, chronicity, pk1), 
-  missing_stat = "{N_miss} ({p_miss}%)", # show % missing
-  by = group)
+table1 <- acupunc %>% 
+  rename(`baseline headache score` = pk1) %>% 
+  tbl_summary(
+    include = c(age, sex, chronicity, `baseline headache score`), 
+    missing_stat = "{N_miss} ({p_miss}%)", # show % missing
+    by = group)
 table1
+```
+
+```{r}
+# Create a table for missingness over time
+table_miss <- acupunc %>% 
+  rename(`headache score (baseline)` = pk1) %>% 
+  rename(`headache score (3 months)` = pk2) %>% 
+  rename(`headache score (1 year)` = pk5) %>% 
+  tbl_summary(
+    include = c(`headache score (baseline)`, `headache score (3 months)`, 
+                `headache score (1 year)`), 
+    missing_stat = "{N_miss} ({p_miss}%)", # show % missing
+    by = group)
+table_miss
 ```
 
 ```{r}
@@ -366,5 +382,30 @@ kable(patients_per_gp_uneven)
 Most GPs have an even split between acupuncture and control patients (defined as a difference of 0 or 1 between the group sizes). However, of those with an uneven split, most have more patients in the acupuncture group. Overall, there are 11 more patients total in the acupuncture group than in the control group.
 
 This 11-person difference is similar to the difference in groups before removing tension-type patients (9 more people in acupuncture). Furthermore, the publicly available data includes all 401 patients who were randomized, including those missing follow-up data. Therefore, I conclude that the disparity in acupuncture vs. control group numbers was present at the time of randomization and is not a result of my data processing. In conlusion: nothing to worry about here!
+
+
+
+
+
+
+
+
+
+
+```{r}
+acupunc_full %>% 
+  mutate(missing2 = is.na(pk2)) %>% 
+  mutate(missing5 = is.na(pk5)) %>% 
+  filter(migraine == "migraine") %>% 
+  group_by(group, missing2, missing5) %>% 
+  summarise(obs = n())
+```
+
+
+
+
+
+
+
 
 

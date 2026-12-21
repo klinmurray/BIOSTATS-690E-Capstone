@@ -18,6 +18,15 @@ format:
 ## 1.1 Setup
 
 ```{r}
+# Set blank slate
+usethis::use_blank_slate(scope = "user")
+
+# Citations
+grateful::cite_packages(pkgs='Session', output='paragraph', out.dir='.')
+print(paste("operating system: ", sessionInfo()$running))
+```
+
+```{r}
 # Load packages
 pacman::p_load(tidyverse, pwr, presize, pacman, grateful, here, usethis)
 ```
@@ -92,7 +101,6 @@ Even the paper is inconsistent, since 288 accounting for 25% drop-out is not 394
 ## 1.3 ICC analysis for my mixed model
 
 ```{r}
-
 acupunc_acupuncture_only <- acupunc %>% 
   filter(group == "acupuncture")
 ```
@@ -140,16 +148,28 @@ icc_plot
 ```
 ```{r}
 # Make a plot for ICC CI widths (both datasets)
-
 icc_plot2 <- ggplot(mapping = aes(x = rhos)) +
   geom_line(mapping = aes(y = conf_widths, color = "n = 377 (all)")) +
   geom_line(mapping = aes(y = conf_widths_acu, color="n = 194 (acupuncture)")) +
   scale_color_manual(values = c("n = 377 (all)" = "black", "n = 194 (acupuncture)" = "red"),
                      name = "Sample size (group)") +
   labs(title = "Width of ICC confidence interval when n = 194 or 377, k = 3", 
-       x = "Intraclass correlation coefficient [ICC]", 
-       y = "Width of 95% confidence interval for ICC")
+       x = "Unadjusted intraclass correlation coefficient [ICC]", 
+       y = "Width of 95% confidence interval for ICC")+
+  theme_minimal()
 icc_plot2
+```
+```{r}
+# Save icc_plot2 for use in the final manuscript
+ggsave(
+  filename = here("figures", "iccplot.png"),
+  plot = icc_plot2,
+  width = 7,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
 ```
 
 # Part 2: Draft of Write-up

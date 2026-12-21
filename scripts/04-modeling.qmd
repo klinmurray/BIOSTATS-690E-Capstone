@@ -17,8 +17,9 @@ format:
 
 ```{r}
 # Load packages
-pacman::p_load(tidyverse, lme4, lmerTest, lmtest, 
-               pacman, grateful, here, usethis)
+pacman::p_load(tidyverse, lme4, lmerTest, lmtest, sandwich, stats, presize,
+               marginaleffects, broom, broom.mixed, performance, gtsummary,
+               sjPlot, pacman, grateful, here, usethis, modelsummary)
 ```
 
 ```{r}
@@ -55,6 +56,7 @@ ancova_model <- lm(pk5 ~ group + age + sex + migraine + chronicity + pk1,
                    data = acupunc_full) 
 summary(ancova_model)
 ```
+
 This matches the paper's finding: "Scores fell by 34% in the acupuncture group compared with 16% in controls (P = 0.0002)."
 
 Let's check if the reduction percentages match too:
@@ -144,7 +146,7 @@ We now begin our main analysis. Before adding random effects with clustering, we
 
 Outcome variable: `score`
 
-Main predictor variables: `group`, `time`
+Main predictor variables: `trtgroup`, `time`
 
 Covariates: `age`, `sex`, `chronicity`
 
@@ -167,8 +169,11 @@ acupunc_long$time_cat <- factor(acupunc_long$pk,
                                 levels = c("pk1", "pk2", "pk5"), 
                                 labels = c("pk1", "pk2", "pk5"))
 
-# Drop redundant variable `pk`
-acupunc_long <- acupunc_long %>% select(-pk)
+# Rename `group` to avoid problems with marginaleffects
+acupunc_long$trtgroup <- acupunc_long$group
+
+# Drop redundant variables `pk` and `group`
+acupunc_long <- acupunc_long %>% select(-pk, -group)
 
 # View the reshaped data
 summary(acupunc_long)
@@ -176,37 +181,39 @@ summary(acupunc_long)
 
 ### Choosing the best simple model
 
-Should time be numeric or categorical? Address this question with a likelihood ratio test. 
+Since we only have 3 time points, I think it makes most sense to model time as a categorical variable. However, I'll run a likelihood ratio test to confirm this choice.
 
 ```{r}
 # Simple model with numerical time
-simple_num <- lm(score ~ group + time + age + sex + chronicity, 
+simple_num <- lm(score ~ trtgroup + time + age + sex + chronicity, 
                  data = acupunc_long)
 
 # Simple model with categorical time (pk)
-simple_cat <- lm(score ~ group + time_cat + age + sex + chronicity, 
+simple_cat <- lm(score ~ trtgroup + time_cat + age + sex + chronicity, 
                  data = acupunc_long)
 
 # Likelihood ratio test
 lrtest(simple_num, simple_cat)
 ```
-With a p-value of 0.003, it looks like the categorical time model is significantly better.
 
-Should there be an interaction between time and group? Address this question with a likelihood ratio test. Build on the already established categorical time model.
+With a p-value of 0.003, it looks like the categorical time model is indeed significantly better.
+
+Next, should there be an interaction between time and group? Again I think there should be, because how the groups differ over time is the real meat of the treatment effect question. (We don't care as much about the main/baseline treatment effect, since randomization means the two groups should be similar at baseline.) To confirm the utility of an interaction term, I'll run another likelihood ratio test, building on the already established categorical time model.
 
 ```{r}
 # Simple model with no interactions
-simple_noint <- lm(score ~ group + time_cat + age + sex + chronicity, 
+simple_noint <- lm(score ~ trtgroup + time_cat + age + sex + chronicity, 
                    data = acupunc_long)
 
 # Simple model with time*group interaction
-simple_int <- lm(score ~ (group * time_cat) + age + sex + chronicity, 
+simple_int <- lm(score ~ (trtgroup * time_cat) + age + sex + chronicity, 
                  data = acupunc_long)
 
 # Likelihood ratio test
 lrtest(simple_noint, simple_int)
 ```
-With a p-value of 0.09, it looks like the interaction model might potentially be better than the no-interaction model. I'll keep the interaction for now, and see if it becomes more or less significant when I add random effects.
+
+With a p-value of 0.09, it looks like the interaction model might be better than the no-interaction model. I'll keep the interaction for now, and see if it becomes more or less significant when I add random effects.
 
 Therefore, our best simple model is:
 
@@ -214,13 +221,40 @@ Therefore, our best simple model is:
 summary(simple_int)
 ```
 
+The above model assumes that the data are uncorrelated, but we know they're actually correlated. I'll provide adjusted standard errors for persons and see how that changes the p-values. I won't adjust for GPs or acupuncturists, since as we saw in EDA they're not too different from each other. (We'll also see in Mixed Models sections below that most variation in the data comes from differences in persons, not differences in GPs or acupuncturists.)
+
+```{r}
+# Cluster robust SEs at person level
+vcov_clustered <- vcovCL(simple_int, 
+                         cluster = acupunc_long$id, 
+                         type = "HC1")
+
+# Display results with clustered SEs
+coeftest(simple_int, vcov = vcov_clustered)
+```
+
+Overall the p-values didn't change too much from the non-adjusted version. It looks like time and time\*group effects are significant, indicating real treatment and time effects. The baseline group effect isn't significant, but as discussed above I wouldn't necessarily expect it to be. The covariates age and sex aren't significant at all, but chronicity may be significant.
+
+Residual variance of the best simple model:
+
+```{r}
+summary(simple_int)$sigma^2
+```
+
+We'll compare this value to later models!
+
+```{r}
+AIC(simple_int)
+```
+
+
 ## Step 2: Patient effect
 
-Next, we'll add a random effect for the individual patient. This allows for clustering within person, i.e. all observations from the same person will be correlated. 
+Next, we'll add a random effect for the individual patient. This allows for clustering within person, i.e. all observations from the same person will be correlated.
 
 Outcome variable: `score`
 
-Main predictor variables: `group`, `time_cat` (categorical time)
+Main predictor variables: `trtgroup`, `time_cat` (categorical time)
 
 Clustering: `id` (patient)
 
@@ -228,51 +262,47 @@ Covariates: `age`, `sex`, `chronicity`
 
 Do we need a random slope and intercept for patient, or is just a random intercept enough? Investigate with a likelihood ratio test.
 
-### Random intercept for Patient ID
+### Choosing the best Patient model
+
+Start with just a random intercept for Patient:
+
 ```{r}
-# Fit the slopes-only model
-lmm_id_intercept <- lmer(score ~ (group * time_cat) + age + sex + chronicity + 
+# Fit the intercepts-only model
+lmm_id_intercept <- lmer(score ~ (trtgroup * time_cat) + age + sex + chronicity + 
                            (1 | id), data = acupunc_long)
 summary(lmm_id_intercept)
 ```
 
-### Random slope and intercept for Patient ID
+Next, try adding a random slope for Patient:
 
 It turns out that there aren't enough degrees of freedom to fit random slopes (using categorical time) for every patient!
 
 ```{r}
 #| eval: false
 # Try to fit the slopes-and-intercepts model
-lmm_id_slope <- lmer(score ~ (group * time_cat) + age + sex + chronicity + 
+lmm_id_slope <- lmer(score ~ (trtgroup * time_cat) + age + sex + chronicity + 
                        (time_cat | id), data = acupunc_long)
 ```
 
 `Error: number of observations (=969) <= number of random effects (=1131) for term (time_cat | id); the random-effects parameters and the residual variance (or scale parameter) are probably unidentifiable`
 
-Instead, we can fit a slopes-and-intercepts model using numeric time, and compare it to its intercepts-only counterpart.
+Given that we can't fit a random slopes model, let's just choose the random intercept model as our best.
+
+Residual variance of the best Patient model:
 
 ```{r}
-# Fit the slopes-and-intercepts model with numeric time
-lmm_id_slope <- lmer(score ~ (group * time) + age + sex + chronicity + 
-                       (time | id), data = acupunc_long)
-summary(lmm_id_slope)
+summary(lmm_id_intercept)$sigma^2
 ```
 
-### Choosing the best Patient model
+The fixed effect estimates and variances are quite similar to those from the simple (non-mixed) model. However, the residual variance here is much lower! This is because giving each person their own intercept allowed us to account for a lot more of the variation in the data.
 
-Use a likelihood ratio test to compare the numeric time models. Use ML fit (`REML = FALSE`) for a likelihood ratio test.
+ICC:
 
 ```{r}
-# Refit the above models using ML and numeric time
-lmm_id_intercept_ml <- lmer(score ~ (group * time) + age + sex + chronicity +
-                              (1 | id), data = acupunc_long, REML = FALSE)
-lmm_id_slope_ml <- lmer(score ~ (group * time) + age + sex + chronicity + 
-                          (time | id), data = acupunc_long, REML = FALSE)
-
-# Likelihood ratio test
-lrtest(lmm_id_intercept_ml, lmm_id_slope_ml)
+performance::icc(lmm_id_intercept)
 ```
-With a p-value of 0.6, it looks like the slopes-and-intercepts model is not significantly better than the intercepts-only model. Therefore, we conclude that the best patient effect model is intercepts-only with categorical time.
+
+In this model, about 70% of variance is due to group membership, and the remaining 30% is due to individual differences.
 
 ## Step 3: GP effect
 
@@ -280,7 +310,7 @@ Next, we'll add a random effect for the GP. Build on the already established pat
 
 Outcome variable: `score`
 
-Main predictor variables: `group`, `time_cat`
+Main predictor variables: `trtgroup`, `time_cat`
 
 Clustering: `gp`, `id`
 
@@ -288,92 +318,104 @@ Covariates: `age`, `sex`, `chronicity`
 
 Do we need a random slope and intercept for GP, or is just a random intercept enough? Investigate with a likelihood ratio test.
 
-### Random intercept for GP
+### Choosing the best GP model
+
+Start with just a random intercept for GP:
+
 ```{r}
-# Fit the slopes-only model
-lmm_gp_intercept <- lmer(score ~ (group * time_cat) + age + sex + chronicity + 
+# Fit the intercepts-only model
+lmm_gp_intercept <- lmer(score ~ (trtgroup * time_cat) + age + sex + chronicity + 
                            (1 | gp) + (1 | gp:id), data = acupunc_long)
 summary(lmm_gp_intercept)
 ```
 
-### Random slope and intercept for GP
+Next, try adding a random slope for GP:
+
 ```{r}
 # Fit the slopes-and-intercepts model 
-lmm_gp_slope <- lmer(score ~ (group * time_cat) + age + sex + chronicity + 
+lmm_gp_slope <- lmer(score ~ (trtgroup * time_cat) + age + sex + chronicity + 
                        (time_cat | gp) + (1 | gp:id), data = acupunc_long)
 summary(lmm_gp_slope)
 ```
 
-### Choosing the best GP model
+Uh-oh, this model is showing `boundary (singular) fit`, which means we can't trust the random effect estimates. Therefore, we should just stick with the intercepts-only model as our best.
 
-Use a likelihood ratio test. Use ML fit (`REML = FALSE`) for a likelihood ratio test.
+Residual variance of the best GP + Patient model:
 
 ```{r}
-# Refit the above models using ML
-lmm_gp_intercept_ml <- lmer(score ~ (group * time_cat) + age + sex + 
-                              chronicity + (1 | gp) + (1 | gp:id), 
-                            data = acupunc_long, REML = FALSE)
-lmm_gp_slope_ml <- lmer(score ~ (group * time_cat) + age + sex + 
-                          chronicity + (time_cat | gp) + (1 | gp:id), 
-                        data = acupunc_long, REML = FALSE)
-
-# Likelihood ratio test
-lrtest(lmm_gp_intercept_ml, lmm_gp_slope_ml)
+summary(lmm_gp_intercept)$sigma^2
 ```
-With a p-value of 1, the random slopes model is not significantly better. Therefore, we conclude that the best GP effect model is intercepts-only.
 
-## Step 4: Model refinement
+The fixed effect estimates and variances are quite similar to those from previous models. Additionally, the residual variance for the GP + Patient model is barely lower than that from the Patient model, suggesting that adding a GP effect doesn't really improve the model, because the between-person variation dwarfs the between-GP variation. We'll come back to this later.
 
-Our current best model is
+Nice table of the best model:
+
+```{r}
+tab_model(lmm_gp_intercept, show.aic = TRUE)
+```
+
+ICC:
+
+```{r}
+performance::icc(lmm_gp_intercept)
+```
+
+In this model, about 70% of variance is due to group membership, and the remaining 40% is due to individual differences. To within 3 decimal places, these are same ICC values as the ID-only model!
+
+
+
+## Step 4: Interpretation
+
+### Model predictions
 
 ```{r}
 summary(lmm_gp_intercept)
 ```
 
-However, a number of variables - group (main effect), age, sex, and chronicity - are not significant. Do we really need them in the model? Investigate with a likelihood ratio test.
-
 ```{r}
-# Fit a model without non-significant terms
-lmm_gp_intercept_reduced_ml <- lmer(score ~ (group * time_cat) + 
-                                      (1 | gp) + (1 | gp:id), 
-                                    data = acupunc_long, REML = FALSE)
-
-# Likelihood ratio test
-lrtest(lmm_gp_intercept_reduced_ml, lmm_gp_intercept_ml)
-```
-With a p-value of 0.28, it looks like the full model is not significantly better than the reduced model. Therefore, our best model is:
-
-```{r}
-lmm_gp <- lmer(score ~ (group * time_cat) + (1 | gp) + (1 | gp:id), 
-               data = acupunc_long, REML = FALSE)
-summary(lmm_gp)
+predictions(lmm_gp_intercept, re.form=NA, by = c("trtgroup","time_cat"))
 ```
 
-**NOTE:** I don't know how to get rid of the `groupcontrol` (baseline in control group) variable. I tried refitting with `time_cat + group:time_cat` but that just creates a different variable for baseline in the control group. Either way, the control baseline isn't significant - which makes sense, as the groups were randomized to be as similar as possible at baseline.
 
-## Step 5: Interpretation
-
-### Model predictions
+```{r}
+# Predictions for best Patient+GP model (fixed effects only)
+plot_predictions(lmm_gp_intercept, 
+                 by = c("time_cat", "trtgroup"), re.form = NA) +
+  labs(title = "Model predictions",
+       y = "Predicted headache score", 
+       x = "Time", 
+       color = "Treatment group")+
+  scale_x_discrete(labels = c(
+    "pk1" = "baseline",
+    "pk2" = "3 months",
+    "pk5" = "1 year"))+
+  theme_bw()
+```
 
 To begin interpretation, I want to obtain the model's estimated score for each (person, time) pair, and compare to the actual score. As an exercise in my own understanding, I attempt to manually obtain these predicted values below.
 
-Model estimate = intercept + group effect + time effect + group*time interaction + person effect + GP effect
+Model estimate = intercept + group effect + time effect + group\*time interaction + person effect + GP effect
 
-Begin by obtaining the fixed effect estimates (from model summary output):
+Begin by obtaining the fixed effect estimates (from lmm_gp_intercept summary output):
+
 ```{r}
 # Fixed effect estimates 
-Intercept_est <- 25.6640
-groupcontrol_est <- 1.9759 # not significant
-time_catpk2_est <- -6.9533
-time_catpk5_est <- -8.7103
-groupcontrol_time_catpk2_est <- 4.1720 
-groupcontrol_time_catpk5_est <- 4.4106
+Intercept_est <- 23.153638
+groupcontrol_est <- 1.951250 # not significant
+time_catpk2_est <- -6.971487
+time_catpk5_est <- -8.716134
+groupcontrol_time_catpk2_est <- 4.189642 
+groupcontrol_time_catpk5_est <- 4.407338 
+age_est <- 0.005239 # not significant
+sexmale_est <- 0.004240 # not significant
+chronicity_est <- 0.104538 # not significant
 ```
 
 Next, obtain the random effect estimates (BLUPs):
+
 ```{r}
 # Get BLUP values from the model
-blups <- ranef(lmm_gp)
+blups <- ranef(lmm_gp_intercept)
 
 # Put GP BLUPs in a clean dataframe
 gp_blups <- blups$gp %>%
@@ -391,24 +433,28 @@ patient_blups <- blups$`gp:id` %>%
 ```
 
 Manually calculate the model predictions:
+
 ```{r}
 # Create a dataframe to store preducted and actual data
 gp_predictions <- acupunc_long %>%
   
   # Keep only relevant columns
-  select(id, gp, group, time_cat, time, score) %>% 
+  select(id, age, sex, chronicity, gp, trtgroup, time_cat, time, score) %>% 
   
   # Add columns for fixed effects, using previously-obtained estimate values
   # Includes: intercept (1 col), group (1 col), time (2 cols), 
   # and group*time interaction (2 cols)
   mutate(intercept_eff = Intercept_est) %>% 
-  mutate(group_eff = ifelse(group == "control", groupcontrol_est, 0)) %>% 
+  mutate(group_eff = ifelse(trtgroup == "control", groupcontrol_est, 0)) %>% 
   mutate(pk2_eff = ifelse(time_cat == "pk2", time_catpk2_est, 0)) %>% 
   mutate(pk5_eff = ifelse(time_cat == "pk5", time_catpk5_est, 0)) %>% 
-  mutate(inter2_eff = ifelse(group == "control" & time_cat == "pk2", 
+  mutate(inter2_eff = ifelse(trtgroup == "control" & time_cat == "pk2", 
                              groupcontrol_time_catpk2_est, 0)) %>% 
-  mutate(inter5_eff = ifelse(group == "control" & time_cat == "pk5",
+  mutate(inter5_eff = ifelse(trtgroup == "control" & time_cat == "pk5",
                              groupcontrol_time_catpk5_est, 0)) %>% 
+  mutate(age_eff = age*age_est) %>% 
+  mutate(sex_eff = ifelse(sex == "male", sexmale_est, 0)) %>% 
+  mutate(chronicity_eff = chronicity*chronicity_est) %>% 
 
   # Add a column for person effect, by joining with the ID BLUPs dataframe
   left_join(patient_blups, by = "id") %>% 
@@ -420,27 +466,54 @@ gp_predictions <- acupunc_long %>%
   
   # Calculate the estimate for each (person, time) pair
   mutate(manual_pred_score = intercept_eff + group_eff + pk2_eff + pk5_eff +
-           inter2_eff + inter5_eff + id_eff + gp_eff)
+           inter2_eff + inter5_eff + id_eff + gp_eff + 
+           age_eff + sex_eff + chronicity_eff)
 ```
 
 Validate my calculations by comparing to the true model predictions:
+
 ```{r}
 # Add a column for true model predictions
-gp_predictions$pred_score <- predict(lmm_gp, gp_predictions)
+gp_predictions$pred_score <- predict(lmm_gp_intercept, gp_predictions)
 
 # View data (choose a few relevant columns for better rendering)
-head(gp_predictions[, c("id", "gp", "group", "time_cat", 
+head(gp_predictions[, c("id", "gp", "trtgroup", "time_cat", 
                         "score", "manual_pred_score", "pred_score")])
 ```
-It looks like my manual calculations are the same as the true model predictions, within rounding error (to about 3 decimal places). 
+
+It looks like my manual calculations are the same as the true model predictions, within rounding error (to about 3 decimal places).
 
 Sanity check: do the predicted scores largely line up with the actual scores?
+
 ```{r}
-ggplot(data = gp_predictions, 
-       mapping = aes(x=score, y=pred_score, color = group))+
-  geom_point()
+sanitycheck <- ggplot(data = gp_predictions, 
+                      mapping = aes(x=score, y=pred_score, color = trtgroup))+
+  geom_point(alpha = 0.5)+
+  geom_abline(intercept = 0, slope = 1)+
+  geom_smooth()+
+  labs(
+    title = "Patient + GP model: predicted vs. actual headache severity scores",
+    y = "Predicted headache score",
+    x = "Actual headache score", 
+    color = "Treatment group"
+  )+
+  theme_minimal()
+sanitycheck
 ```
-Yes they do! This looks like a pretty reasonable model.
+```{r}
+# Save sanitycheck for use in the final manuscript
+ggsave(
+  filename = here("figures", "sanitycheck.png"),
+  plot = sanitycheck,
+  width = 7,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
+```
+
+Yes they do! The loess shows that the points don't follow a perfect y = x line, but overall this looks like a fairly reasonable model.
 
 ### Histograms
 
@@ -448,11 +521,15 @@ Look at the distributions of BLUP values
 
 ```{r}
 hist(patient_blups$patient_blup)
+#abline(v = mean(patient_blups$patient_blup), col = "red", lwd = 2, lty = "dashed")
+
 hist(gp_blups$gp_blup)
+#abline(v = mean(gp_blups$gp_blup), col = "red", lwd = 2, lty = "dashed")
 ```
+
 There is much greater variation among the patient BLUPs than the GP BLUPs. This could also be observed with the variances from the model summary. It seems like there is much greater variation among individual people than there is among different GPs. To me this indicates that GP care is highly standardized, and quality of care doesn't depend much on which GP you go to.
 
-The distribution of BLUPs is supposed to be Normal centered on 0, but that doesn't seem to be the case with the patient BLUPs. Could this indicate a problem, or poor model fit?
+The distribution of BLUPs is supposed to be Normal centered on 0, but that doesn't seem to be the case with the patient BLUPs. I'm not too concerned, though.
 
 ### Spaghetti plots
 
@@ -474,7 +551,37 @@ head(gp_variation)
 # View GPs with the highest effect estimates
 tail(gp_variation)
 ```
+
 Based on the above, I'll use GPs 22 and 28 for my visualization. They have a (relatively) large difference in effect estimates, and a workable number of observations.
+
+For my visualization I'll need the average effect of GP (per time and group):
+
+```{r}
+# Get GP-level predictions averaged over person covariates
+# at each (gp, time, treatment group) combination
+gp_eff_preds <- predictions(lmm_gp_intercept, 
+                            re.form = ~(1|gp),
+                            by = c("gp", "time_cat", "trtgroup"),
+                            newdata = datagrid(
+                              gp = unique(acupunc_long$gp),
+                              time_cat = unique(acupunc_long$time_cat),
+                              trtgroup = unique(acupunc_long$trtgroup),
+                              age = mean(acupunc_long$age, na.rm = TRUE),
+                              sex = "female",
+                              chronicity = mean(acupunc_long$chronicity, 
+                                                na.rm = TRUE))) %>% 
+  # add numeric time variable
+  mutate(time = case_when(
+    time_cat == "pk1" ~ 0,
+    time_cat == "pk2" ~ 3,
+    time_cat == "pk5" ~ 12,
+    .default = NA # value when no above condition is matched
+  ))
+```
+
+Note: the above is not exactly the "average" GP effect, because I couldn't average the categorical variable `sex`. Instead I've calculated the average GP effect *for females only*. However, since females make up about 85% of the sample, and the sex effect is extremely small compared to most other effects, the average GP effect for females should be close enough to true average to be an acceptable substitute in a visualization.
+
+Now I can proceed with the visualization itself:
 
 ```{r}
 # Identify the GPs I want to visualize
@@ -483,37 +590,58 @@ sample_gps <- c(22, 28)
 # Create a dataframe for visualization
 gp_sample_dat <- gp_predictions %>% 
   filter(gp %in% sample_gps) %>% 
-  mutate(gp_pred = pred_score - id_eff) # predicted score for this GP
+  left_join(gp_eff_preds, by = c("gp", "time", "trtgroup"))
 
 # Create the visualization
-ggplot(gp_sample_dat, aes(x=time))+
-  geom_line(aes(y=score, group=id, color=group, linetype=gp), alpha=0.4)+
-  geom_line(aes(y=gp_pred, group=id, color=group, linetype=gp), linewidth=0.7)+
+gpclustering <- ggplot(gp_sample_dat, aes(x=time, group=id, 
+                                          color=trtgroup, linetype=gp))+
+  geom_line(aes(y=score), alpha=0.4)+
+  geom_line(aes(y=estimate), linewidth=0.7)+
   scale_x_continuous(breaks = seq(0, 12, by=3))+
   theme_minimal()+
   labs(title = "GP clustering example", 
-       x = "Time (months)", y = "Headache Score")
+       x = "Time (months)", y = "Headache Score", 
+       color = "Treatment group", linetype = "GP")
+gpclustering
 ```
 
-The faint lines illustrate individual patients' actual scores, while the bold lines illustrate predicted scores for each (GP, group) combination. 
+```{r}
+# Save gpclustering for use in the final manuscript
+ggsave(
+  filename = here("figures", "gpclustering.png"),
+  plot = gpclustering,
+  width = 7,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
+```
+
+The faint lines illustrate individual patients' actual scores, while the bold lines illustrate predicted scores for each (GP, group) combination.
 
 Patients in the acupuncture group (red) tend to have lower scores than those in the control group, so the predicted scores for the acupuncture group are lower than those for the control group. Similarly, patients from GP 22 (solid line) tend to have lower scores than those from GP 28, so the predicted scores for GP 22 are lower than those for GP 28. However, the GP difference is much smaller than the treatment group difference, indicating that one's treatment group has a much greater effect on their predicted headache score than their GP does.
 
-The predicted acupuncture and control group lines are not parallel, because the model contains a group\*time interaction, allowing the group difference to vary across time. However, the GP lines are parallel because the model lacks a GP\*time interaction, requiring the difference between GPs to be constant across all time points. 
+The predicted acupuncture and control group lines are not parallel, because the model contains a group\*time interaction, allowing the group difference to vary across time. However, the GP lines should be parallel because the model lacks a GP\*time interaction, requiring the difference between GPs to be constant across all time points. The reason that they don't look parallel here is because each line is being calculated based on the patients from that specific (GP, time, treatment group) combination, who do not share the exact same traits.
 
 ##### Is GP even significant?
 
 Every interpretation analysis so far has indicated an extremely small GP effect compared to person and group effects. Do we even need a GP effect in the model? Investigate with a likelihood ratio test.
 
 ```{r}
-# Fit a model without GP effect or covariates
-lmm_id_intercept_reduced_ml <- lmer(score ~ (group * time_cat) + (1 | id), 
-                                    data = acupunc_long, REML = FALSE)
+# Refit the GP + Patient and Patient only models using ML
+lmm_id_intercept_ml <- lmer(score ~ (trtgroup * time_cat) + age + sex + 
+                              chronicity + (1 | id), 
+                            data = acupunc_long, REML = FALSE)
+lmm_gp_intercept_ml <- lmer(score ~ (trtgroup * time_cat) + age + sex + 
+                              chronicity + (1 | gp) + (1 | gp:id), 
+                            data = acupunc_long, REML = FALSE)
 
 # Likelihood ratio test
-lrtest(lmm_id_intercept_reduced_ml, lmm_gp_intercept_reduced_ml)
+lrtest(lmm_id_intercept_ml, lmm_gp_intercept_ml)
 ```
-With a p-value of 0.82, it looks like the model with GP effect is not significantly better than the model without! For now I'll continue analyzing with GP effect since it's important to both the trial design and our current analysis, but I'll come back to this idea in the conclusion.
+
+With a p-value of 0.96, it looks like the model with GP effect is not significantly better than the model without! For now I'll continue analyzing with GP effect since it's important to both the trial design and our current analysis, but I'll come back to this idea in the conclusion.
 
 #### Person effect
 
@@ -524,7 +652,7 @@ Create a spaghetti plot to visualize person effect, as well as how shrinkage est
 people_sample_dat_ids <- gp_predictions %>% 
   # Restrict to only acupuncture patients in the largest GP
   # so that person effect can be isolated:
-  filter(group == "acupuncture", gp == "18") %>% 
+  filter(trtgroup == "acupuncture", gp == "18") %>% 
   # Restrict to only patients with complete data
   # for a less confusing visualization:
   group_by(id) %>% 
@@ -541,10 +669,18 @@ people_sample_dat <- gp_predictions %>%
   mutate(overall_pred = pred_score - id_eff) %>% # predicted score for this group & GP
   pivot_longer(cols = c(score, pred_score), 
                names_to = "score_type", values_to = "score_value") %>% 
-  mutate(data = as.factor(ifelse(score_type=="score", "actual", "predicted")))
+  mutate(data = as.factor(ifelse(score_type=="score", "actual", "predicted"))) %>% 
+  
+  # Get the average prediction per time for these three people
+  # (not exactly the average GP+treatment+time effect, 
+  #  but should be close enough for visualization purposes, 
+  #  and I'm sick of fighting with marginaleffects::predictions)
+  group_by(time) %>% 
+  mutate(overall_pred = mean(overall_pred)) %>% 
+  ungroup()
 
 # Create the visualization
-ggplot(people_sample_dat, aes(x=time)) +
+shrinkage <- ggplot(people_sample_dat, aes(x=time)) +
   geom_line(aes(y=score_value, group=interaction(id, data), 
                 color=id, linetype=data)) +
   geom_line(aes(y=overall_pred, group=interaction(id, data)), 
@@ -553,11 +689,25 @@ ggplot(people_sample_dat, aes(x=time)) +
   theme_minimal() +
   labs(title = "Within-person shrinkage example", 
        x = "Time (months)", y = "Headache Score")
+shrinkage
 ```
+
+```{r}
+# Save shrinkage for use in the final manuscript
+ggsave(
+  filename = here("figures", "shrinkage.png"),
+  plot = shrinkage,
+  width = 7,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
+```
+
 Colored lines illustrate data for 3 randomly-chosen acupuncture patients from GP 18, while the bold black line illustrates the predicted scores for a generic acupuncture patient from GP 18.
 
-Every patient's predicted score line is parallel to the generic predicted score line, because the model lacks a patient*time interaction. Furthermore, every patient's predicted score line is closer to the generic prediction line than their actual data line is, which demonstrates the "shrinkage" property of random effects.
-
+Every patient's predicted score line is parallel to the generic predicted score line, because the model lacks a patient\*time interaction. Furthermore, every patient's predicted score line is closer to the generic prediction line than their actual data line is, which demonstrates the "shrinkage" property of random effects.
 
 # Mixed model with Acupuncturist effect
 
@@ -569,99 +719,751 @@ Main predictor variable: `time_cat` (no `group` since it's now redundant)
 
 Clustering: `acupuncturist`, `gp`, `id`
 
-Covariates: None
+Covariates: `age`, `sex`, `chronicity`
 
 ```{r}
 # Restrict to acupuncture group
-acupunc_long_acu <- acupunc_long %>% filter(group == "acupuncture")
+acupunc_long_acu <- acupunc_long %>% filter(trtgroup == "acupuncture")
 ```
 
 Do we need a random slope and intercept for Acupuncturist, or is just a random intercept enough? Investigate with a likelihood ratio test.
 
-## Random intercept for Acupuncturist ID
+## Choosing the best Acupuncturist model
+
 ```{r}
 # Fit the intercept-only model
-lmm_acu_intercept <- lmer(score ~ time_cat + (1 | acupuncturist) + 
-                            (1 | acupuncturist:gp) + (1 | acupuncturist:gp:id), 
+lmm_acu_intercept <- lmer(score ~ time_cat + age + sex + chronicity + 
+                            (1 | acupuncturist) + (1 | acupuncturist:gp) + 
+                            (1 | acupuncturist:gp:id), 
                           data = acupunc_long_acu)
 summary(lmm_acu_intercept)
 ```
 
-## Random slope and intercept for Acupuncturist ID
-```{r}
-# Fit the slopes-and-intercepts model
-lmm_acu_slope <- lmer(score ~ time_cat + (time_cat | acupuncturist) + 
-                        (1 | acupuncturist:gp) + (1 | acupuncturist:gp:id), 
-                      data = acupunc_long_acu)
-summary(lmm_acu_slope)
-```
-
-## Choosing the best Acupuncturist model
-```{r}
-# Refit the above models using ML
-lmm_acu_intercept_ml <- lmer(score ~ time_cat + (1 | acupuncturist) + 
-                               (1 | acupuncturist:gp) + 
-                               (1 | acupuncturist:gp:id), 
-                             data = acupunc_long_acu, REML = FALSE)
-lmm_acu_slope_ml <- lmer(score ~ time_cat + (time_cat | acupuncturist) + 
-                           (1 | acupuncturist:gp) + (1 | acupuncturist:gp:id), 
-                         data = acupunc_long_acu,  REML = FALSE)
-
-# Likelihood ratio test
-lrtest(lmm_acu_intercept_ml, lmm_acu_slope_ml)
-```
-With a p-value of 0.96, the random slopes model is not significantly better. 
-
-However, before we decide on our best model, recall that the Acupuncturist intercepts-only model had 0 variance on some random effects. According to `help('isSingular')`, this indicates that the model is too complex for the data to support. Therefore, it may be best to remove the effects with 0 variance; in this case, `acupuncturist` and `acupuncturist:gp`. That said, I don't want to remove the effects that are essential to the trial design. To explore this further, I'll use a likelihood ratio test to determine if a model without Acupuncturist and GP random effects is really no worse.
-
-```{r}
-lmm_acu_simplified_ml <- lmer(score ~ time_cat + (1 | acupuncturist:gp:id), 
-                              data = acupunc_long_acu,  REML = FALSE)
-
-lrtest(lmm_acu_simplified_ml, lmm_acu_intercept_ml)
-```
-With a p-value of 1, the model with GP and Acupuncturist effect is not significantly better than the one without. Interesting! This suggests that all GPs and Acupuncturists are extremely similar to one another, which may support that acupuncture is a standardized science and the treatment effect is unlikely to be a placebo.
-
-Nevertheless, the Acupuncturist and GP effects are important to both the original trial and my current analysis, so I will proceed with the full intercepts-only model.
-
-## Interpretation
-
-To recap, the best Acupuncturist model is:
-```{r}
-summary(lmm_acu_intercept)
-```
-The fixed effects estimates from this model are extremely similar to the ones from our best GP model! This indicates that restricting the acupuncture patients only and adding an acupuncturist effect doesn't change the predicted time effects much. (Previous fixed effect estimates: 25.6640 for `Intercept`, -6.9533 for `time_catpk2`, -8.7103 for `time_catpk5`.)
-
-However there is a major problem with this Acupuncturist model: because the variances on `acupuncturist` and `acupuncturist:gp` are 0, we actually cannot obtain (meaningful) BLUPs! Therefore it is impossible to create histograms or spaghetti plots as I did before.
-
-To address this problem, let's try removing the GP effect, since we found that the GP effect didn't improve the model anyway. Does removing GP free up enough degrees of freedom to estimate an acupuncturist effect?
+Again we're running into `boundary (singular) fit`. Let's try removing GP, since we've already shown it isn't significant, and see if that helps.
 
 ```{r}
 # Fit a model without GP effect
-lmm_acu_intercept_noGP <- lmer(score ~ time_cat + (1 | acupuncturist) + 
-                                 (1 | acupuncturist:id), 
-                          data = acupunc_long_acu)
+lmm_acu_intercept_noGP <- lmer(score ~ time_cat + age + sex + chronicity + 
+                                 (1 | acupuncturist) + (1 | acupuncturist:id), 
+                               data = acupunc_long_acu)
 summary(lmm_acu_intercept_noGP)
 ```
+
 Nope, we're still getting `boundary (singular)` and 0 variance on the `acupuncturist` random effect.
 
 As a last-ditch effort, what if we remove the individual patient effects?
+
 ```{r}
 # Fit a model with only acupuncturist effect
-lmm_acu_intercept_reduced <- lmer(score ~ time_cat + (1 | acupuncturist), 
-                          data = acupunc_long_acu)
+lmm_acu_intercept_reduced <- lmer(score ~ time_cat + age + sex + chronicity + 
+                                    (1 | acupuncturist), 
+                                  data = acupunc_long_acu)
 summary(lmm_acu_intercept_reduced)
 ```
-Finally we get non-0 variance! But I don't want to use this model because we've already shown that the patient effect is important. Additionally, the variance on `acupuncturist` is still small compared to the variance on `id` in previous models, and only slightly larger than the variance on `gp`, further supporting the idea that individual acupuncturists are not much different from each other.
 
-Since it's difficult to estimate the acupuncturist effect, and removing it from the model doesn't result in worse performance, I conclude that there is no meaningful variation among individual acupuncturists, supporting the conclusion that that acupuncture is a standardized science and that the treatment effect is unlikely to be a placebo.
+Finally we get non-0 variance! But I don't want to use this model because we've already shown that the patient effect is important. Additionally, the variance on `acupuncturist` is still small compared to the variance on `id` in previous models, and only slightly larger than the variance on `gp` was in the Patient+GP model, further supporting the idea that individual acupuncturists are not much different from each other.
+
+ICC:
+
+```{r}
+performance::icc(lmm_acu_intercept_reduced)
+```
+
+In this model, less than 1% of variance is due to group membership! This further supports an extremely weak acupuncturist effect.
+
+Since the acupuncturist effect alone is incredibly small, and it's difficult to estimate on top of more relevant random effects, I conclude that there is no meaningful variation among individual acupuncturists, supporting the conclusion that that acupuncture is a standardized science and that the treatment effect is unlikely to be a placebo.
+
+# Final model comparison
+
+## Which random effect is the best?
+
+We tried fitting a model with just acupuncturist effect, but now we'll put that model into context by comparing to models fitted with just one of the other random effects. Which random effect alone produces the best model? How do the variances of the random effects compare?
+
+For this analysis we must restrict to acupuncture patients only, so that the model variances can be meaningfully compared.
+
+```{r}
+# Define the models to be used
+# Try both intercept-only and slope+intercept for each random effect
+
+id_int <- lmer(score ~ time_cat + age + sex + chronicity + 
+                 (1 | id), data = acupunc_long_acu)
+
+# Surprisingly there are no problems with (time | id) 
+# after restricting to acupuncture patients only!
+# But I still left it out because I can't won't be able to 
+# compare to (time | gp) and (time | acupuncturist) anyway.
+#id_slp <- lmer(score ~ time_cat + age + sex + chronicity + 
+#                 (time | id), data = acupunc_long_acu)
+
+gp_int <- lmer(score ~ time_cat + age + sex + chronicity + 
+                 (1 | gp), data = acupunc_long_acu)
+
+# gp_slp gives boundary (singular) fit:
+#gp_slp <- lmer(score ~ time_cat + age + sex + chronicity + 
+#                 (time | gp), data = acupunc_long_acu)
+
+acu_int <- lmer(score ~ time_cat + age + sex + chronicity + 
+                  (1 | acupuncturist), data = acupunc_long_acu)
+
+# acu_slp gives boundary (singular) fit:
+#acu_slp <- lmer(score ~ time_cat + age + sex + chronicity + 
+#                  (time | acupuncturist), data = acupunc_long_acu)
+```
+
+
+```{r}
+# Function to calculate a 95% CI for a given ICC
+# we'll need this for model comparison below
+geticcCI <- function(icc, samplesize) {
+  ci_width = prec_icc(rho = icc, 
+                      k = 3, n = samplesize, conf.level = 0.95)$conf.width
+  return(c(icc-ci_width/2, icc+ci_width/2))
+}
+```
+
+
+```{r}
+# Show models' random effect variance, residual variance, and AIC in a table
+
+# Vector to store the relevant models
+models <- c(id_int, gp_int, acu_int)
+
+# Dataframe to store the model results
+comp_cols <- c("model_name", "adjusted_icc", "unadjusted_icc", "group_var", 
+               "residual_var", "aic")
+random_models_comparison <- 
+  data.frame(matrix(NA, nrow=length(models), ncol=length(comp_cols)))
+colnames(random_models_comparison) <- comp_cols
+random_models_comparison$model_name <- c("id_int", "gp_int", "acu_int")
+
+# Populate the model results
+for (i in 1:length(models)){
+  model <- models[[i]]
+  random_models_comparison$adjusted_icc[i] <- 
+    round(performance::icc(model)$ICC_adjusted, 4)
+  random_models_comparison$unadjusted_icc[i] <- 
+    round(performance::icc(model)$ICC_unadjusted, 4)
+  random_models_comparison$group_var[i] <- 
+    unname(attr(VarCorr(model)[[1]], "stddev"))
+  random_models_comparison$residual_var[i] <- sigma(model)^2
+  random_models_comparison$aic[i] <- AIC(model)
+}
+
+# Add CI upper & lower bounds for unadjusted ICC
+for (i in 1:length(models)){
+  print(i)
+  icc <- random_models_comparison$unadjusted_icc[i]
+  random_models_comparison$unadjusted_icc_ci_lower[i] <- 
+    pmax(0, geticcCI(icc, 194)[1])
+  random_models_comparison$unadjusted_icc_ci_upper[i] <- 
+    pmin(1, geticcCI(icc, 194)[2])
+}
+
+# Show results
+random_models_comparison 
+
+# Save results so they can be displayed in the final manuscript
+save(random_models_comparison, 
+     file = here("tables", "random_models_comparison.RData"))
+```
+
+Of the three random effects, ID provides the most information: it has the smallest residual variance and AIC. This is consistent with the findings from previous sections.
+
+Interestingly, the acupuncturist model has even smaller group variance than the GP model, indicating that acupuncturists are even more similar to each other than GPs are. Since we've already shown that adding a GP effect does not improve the model, I feel comfortable saying that adding an acupuncturist effect wouldn't improve the model either: therefore, it's fine to model all acupuncturists as being identical.
+
+## Fixed effect estimate comparisons
+
+```{r}
+# Get predictions for the simple model
+simple_predictions <- avg_predictions(
+  simple_int, by = c("time_cat", "trtgroup"), vcov = ~id ) %>% 
+  mutate(model = "fixed effects only")
+
+# Get predictions for the Patient model
+id_only_predictions <- avg_predictions(
+  lmm_id_intercept, by = c("time_cat", "trtgroup"), re.form = NA) %>% 
+  mutate(model = "fixed effects + patient effect")
+
+# Get predictions for the Patient+GP model
+gp_id_predictions <- avg_predictions(
+  lmm_gp_intercept, by = c("time_cat", "trtgroup"), re.form = NA) %>% 
+  mutate(model = "fixed effects + patient effect + GP effect")
+
+# Combine all the predictions into a dataframe
+predictions_table <- bind_rows(simple_predictions, id_only_predictions, 
+                               gp_id_predictions)
+predictions_table$model <- factor(predictions_table$model, levels = c(
+  "fixed effects only", "fixed effects + patient effect",
+  "fixed effects + patient effect + GP effect"))
+
+# Make a plot
+pd <- position_dodge(width = 0.5)
+predictions_comparison_plot <- ggplot(
+  predictions_table, aes(x = time_cat, y = estimate, 
+                         ymin = conf.low, ymax = conf.high, 
+                         color = trtgroup, linetype = model, group = model)) +
+  geom_errorbar(width = 0.3, position = pd)+
+  geom_point(size = 2, position = pd) +
+  scale_x_discrete(labels = c(
+    "pk1" = "baseline",
+    "pk2" = "3 months",
+    "pk5" = "1 year"))+
+  scale_linetype_manual(values = c(
+    "fixed effects only" = "solid",
+    "fixed effects + patient effect" = "longdash",
+    "fixed effects + patient effect + GP effect" = "dotdash"))+
+  labs(
+    title = "Comparison of treatment effects across models",
+    x = "Time Point",
+    y = "Predicted Headache Score (95% CI)",
+    color = "Treatment group",
+    linetype = "Model")+
+  theme_minimal()
+predictions_comparison_plot
+```
+
+```{r}
+# Save predictions_comparison_plot for use in the final manuscript
+ggsave(
+  filename = here("figures", "predictions_comparison_plot.png"),
+  plot = predictions_comparison_plot,
+  width = 8,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
+```
+
+```{r}
+fulldat_models_comparison <- data.frame(
+  Model = c("simple", "fixed effects + patient effect", 
+            "fixed effects + patient effect + GP effect"),
+  AIC = round(c(AIC(simple_int), AIC(lmm_id_intercept), AIC(lmm_gp_intercept))),
+  Residual_Variance = round(c(summary(simple_int)$sigma^2, 
+                              summary(lmm_id_intercept)$sigma^2,
+                              summary(lmm_gp_intercept)$sigma^2), 3),
+  unadjICC = round(c(NA, icc(lmm_id_intercept)$ICC_unadjusted,
+                  icc(lmm_gp_intercept)$ICC_unadjusted), 4))
+
+confwidth_id <- prec_icc( rho = fulldat_models_comparison$unadjICC[2], k = 3, 
+                          n = nrow(acupunc), conf.level = 0.95)$conf.width
+confwidth_gpid <- prec_icc( rho = fulldat_models_comparison$unadjICC[3], k = 3, 
+                          n = nrow(acupunc), conf.level = 0.95)$conf.width
+
+fulldat_models_comparison$confwidth <- c(NA, confwidth_id, confwidth_gpid)
+
+fulldat_models_comparison$lb <- round(
+  fulldat_models_comparison$unadjICC - fulldat_models_comparison$confwidth/2, 2)
+fulldat_models_comparison$ub <- round(
+  fulldat_models_comparison$unadjICC + fulldat_models_comparison$confwidth/2, 2)
+
+fulldat_models_comparison$Unadjusted_ICC <- paste0(
+  fulldat_models_comparison$unadjICC, " (", fulldat_models_comparison$lb, ", ",
+  fulldat_models_comparison$ub, ")")
+fulldat_models_comparison$Unadjusted_ICC[1] <- NA
+  
+fulldat_models_comparison <- fulldat_models_comparison %>% 
+  select(Model, AIC, Residual_Variance, Unadjusted_ICC)
+
+fulldat_models_comparison
+
+save(fulldat_models_comparison, 
+     file = here("tables", "fulldat_models_comparison.RData"))
+```
+
+
+
+
+
+```{r}
+geticcCI <- function(icc, samplesize) {
+  ci_width = prec_icc(rho = icc, 
+                      k = 3, n = samplesize, conf.level = 0.95)$conf.width
+  return(c(icc-ci_width/2, icc+ci_width/2))
+}
+```
+
+```{r}
+geticcCI(0.5, 377)
+```
+
+
+## Comparison with ANOVA
+
+```{r}
+# 1. Calculate baseline summary stats from the wide data for ANCOVA
+# Using overall mean baseline pk1 aligns ANCOVA with the randomized baseline assumption
+mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
+
+# 1. Rename 'group' to 'trtgroup' in the wide dataset and refit ANCOVA
+#acupunc_full <- acupunc_full |>rename(trtgroup = group)
+ancova_model <- lm(
+  pk5 ~ trtgroup + age + sex + migraine + chronicity + pk1,
+  data = acupunc_full
+)
+
+# 2. Run predictions using 'trtgroup'
+mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
+
+pred_ancova_1yr <- predictions(
+  ancova_model,
+  newdata = datagrid(
+    trtgroup = unique(acupunc_full$trtgroup),
+    pk1 = mean_pk1
+  )
+) |>
+  as_tibble() |>
+  transmute(
+    model = "ANCOVA",
+    trtgroup,
+    time = "pk5",
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+
+# Create baseline reference rows for ANCOVA (observed group means + 95% CIs)
+pred_ancova_base <- acupunc_full |>
+  group_by(trtgroup) |>
+  summarise(
+    model = "ANCOVA",
+    time = "pk1",
+    estimate = mean(pk1, na.rm = TRUE),
+    se = sd(pk1, na.rm = TRUE) / sqrt(sum(!is.na(pk1))),
+    conf.low = estimate - 1.96 * se,
+    conf.high = estimate + 1.96 * se,
+    .groups = "drop"
+  ) |>
+  select(-se)
+
+# 3. LMM predictions at baseline and 1 year
+# Note: Ensure factor levels of trtgroup and time_cat match your exact data labels
+pred_lmm <- predictions(
+  lmm_gp_intercept,
+  newdata = datagrid(
+    trtgroup = unique(acupunc_long$trtgroup),
+    time_cat = c("pk1", "pk5") # Update strings to match exact levels in time_cat
+  ),
+  re.form = NA
+) |>
+  as_tibble() |>
+  transmute(
+    model = "Mixed Model",
+    trtgroup,
+    time = as.character(time_cat),
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+# 4. Combine all predictions and enforce chronological ordering
+plot_df <- bind_rows(pred_ancova_base, pred_ancova_1yr, pred_lmm) |>
+  mutate(
+    time = factor(time, levels = c("pk1", "pk5")),
+    trtgroup = factor(trtgroup)
+  )
+
+ancovacomparison <- ggplot(plot_df, 
+                            aes(x = time, y = estimate, 
+                                color = trtgroup, shape = model, 
+                                group = interaction(trtgroup, model))) +
+  geom_line(aes(linetype = model), position = position_dodge(width = 0.25), linewidth = 0.8) +
+  geom_point(position = position_dodge(width = 0.25), size = 3) +
+  geom_errorbar(
+    aes(ymin = conf.low, ymax = conf.high),
+    width = 0.12,
+    position = position_dodge(width = 0.25)
+  ) +
+  labs(
+    title = "ANCOVA vs. Mixed Model predictions",
+    x = "Time Point",
+    y = "Predicted Headache Score (95% CI)",
+    color = "Group",
+    shape = "Model",
+    linetype = "Model"
+  ) +
+  scale_x_discrete(labels = c(
+    "pk1" = "baseline",
+    "pk5" = "1 year"))+
+  theme_bw()
+ancovacomparison
+```
+
+```{r}
+# Save ancovacomparison for use in the final manuscript
+ggsave(
+  filename = here("figures", "ancovacomparison.png"),
+  plot = ancovacomparison,
+  width = 7,
+  height = 4.5,
+  units = "in",
+  dpi = 300,
+  scale = 1
+)
+```
+
+
+
+
+
 
 # Conclusion
 
-In conclusion, our mixed model analysis found a highly significant treatment effect, consistent with the original findings from Vickers et al. 
+In conclusion, our mixed model analysis found a highly significant treatment effect, consistent with the original findings from Vickers et al.
 
-Our repeated measures design allowed us to observe how headache scores change over time in both groups. We found that acupuncture appears to have the greatest effect shortly after treatment (before 3 months), but that even after 3 months, headache scores continue to gradually decrease. 
+Our repeated measures design allowed us to observe how headache scores change over time in both groups. We found that acupuncture appears to have the greatest effect shortly after treatment (before 3 months), but that even after 3 months, headache scores continue to gradually decrease.
 
-We also investigated the effects of individual person, GP, and acupuncturist. We found little variation among GP and acupuncturist compared to individual patient, suggesting that both GPs and acupuncturists are highly standardized in terms of the quality of care they provide. This may support the idea that the theraputic effect of acupuncture is due to a physiological mechanism and not a placebo.
+We also investigated the effects of individual person, GP, and acupuncturist. We found little variation among GP and acupuncturist compared to individual patient, suggesting that both GPs and acupuncturists are highly standardized in terms of the quality of care they provide. This may support the idea that the therapeutic effect of acupuncture is due to a physiological mechanism and not a placebo.
+
+
+# Unusued code
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+summary(lmm_gp_intercept)
+```
+```{r}
+performance::icc(lmm_gp_intercept, by_group = TRUE)
+```
+
+
+```{r}
+m_pval <- as_lmerModLmerTest(lmm_gp_intercept)
+
+modelsummary(
+  m_pval,
+  effects = "fixed",             # Keep ONLY fixed effects (drops random effects)
+  estimate = "{estimate}",       # Show the estimate
+  statistic = "p = {p.value}",   # Show p-value underneath (or use NULL to hide)
+  gof_map = NA,                  # Remove bottom summary stats (AIC, BIC, N, etc.)
+  output = "default"             # Change to "table.docx" or "table.html" to export
+)
+```
+
+```{r}
+summary(lmm_gp_intercept)
+```
+
+
+
+
+
+```{r}
+library(marginaleffects)
+library(dplyr)
+library(ggplot2)
+
+# Fit two competing models
+m1 <- ancova_model
+m2 <- lm(mpg ~ hp * wt, data = mtcars)
+
+# Create a shared grid of predictor values
+grid <- datagrid(model = m1, hp = seq(80, 250, by = 10))
+
+# Compute predictions for both models and combine
+p1 <- predictions(m1, newdata = grid) |> mutate(model = "Additive")
+p2 <- predictions(m2, newdata = grid) |> mutate(model = "Interaction")
+both <- bind_rows(p1, p2)
+
+# Plot side-by-side
+ggplot(both, aes(x = hp, y = estimate, ymin = conf.low, ymax = conf.high, color = model, fill = model)) +
+  geom_line() +
+  geom_ribbon(alpha = 0.2, color = NA)
+
+```
+
+
+```{r}
+plot_predictions(ancova_model)
+```
+
+```{r}
+library(marginaleffects)
+library(dplyr)
+library(ggplot2)
+
+# 1. Calculate baseline summary stats from the wide data for ANCOVA
+# Using overall mean baseline pk1 aligns ANCOVA with the randomized baseline assumption
+mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
+
+# 1. Rename 'group' to 'trtgroup' in the wide dataset and refit ANCOVA
+#acupunc_full <- acupunc_full |>rename(trtgroup = group)
+
+ancova_model <- lm(
+  pk5 ~ trtgroup + age + sex + migraine + chronicity + pk1,
+  data = acupunc_full
+)
+
+# 2. Run predictions using 'trtgroup'
+mean_pk1 <- mean(acupunc_full$pk1, na.rm = TRUE)
+
+pred_ancova_1yr <- predictions(
+  ancova_model,
+  newdata = datagrid(
+    trtgroup = unique(acupunc_full$trtgroup),
+    pk1 = mean_pk1
+  )
+) |>
+  as_tibble() |>
+  transmute(
+    model = "ANCOVA",
+    trtgroup,
+    time = "pk5",
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+
+# Create baseline reference rows for ANCOVA (observed group means + 95% CIs)
+pred_ancova_base <- acupunc_full |>
+  group_by(trtgroup) |>
+  summarise(
+    model = "ANCOVA",
+    time = "pk1",
+    estimate = mean(pk1, na.rm = TRUE),
+    se = sd(pk1, na.rm = TRUE) / sqrt(sum(!is.na(pk1))),
+    conf.low = estimate - 1.96 * se,
+    conf.high = estimate + 1.96 * se,
+    .groups = "drop"
+  ) |>
+  select(-se)
+
+# 3. LMM predictions at baseline and 1 year
+# Note: Ensure factor levels of trtgroup and time_cat match your exact data labels
+pred_lmm <- predictions(
+  lmm_gp_intercept,
+  newdata = datagrid(
+    trtgroup = unique(acupunc_long$trtgroup),
+    time_cat = c("pk1", "pk5") # Update strings to match exact levels in time_cat
+  ),
+  re.form = NA
+) |>
+  as_tibble() |>
+  transmute(
+    model = "Mixed Model",
+    trtgroup,
+    time = as.character(time_cat),
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+# 4. Combine all predictions and enforce chronological ordering
+plot_df <- bind_rows(pred_ancova_base, pred_ancova_1yr, pred_lmm) |>
+  mutate(
+    time = factor(time, levels = c("pk1", "pk5")),
+    trtgroup = factor(trtgroup)
+  )
+
+ggplot(plot_df, aes(x = time, y = estimate, color = trtgroup, shape = model, group = interaction(trtgroup, model))) +
+  geom_line(aes(linetype = model), position = position_dodge(width = 0.25), linewidth = 0.8) +
+  geom_point(position = position_dodge(width = 0.25), size = 3) +
+  geom_errorbar(
+    aes(ymin = conf.low, ymax = conf.high),
+    width = 0.12,
+    position = position_dodge(width = 0.25)
+  ) +
+  labs(
+    x = "Time Point",
+    y = "Predicted Headache Score (95% CI)",
+    color = "Group",
+    shape = "Model",
+    linetype = "Model"
+  ) +
+  scale_x_discrete(labels = c(
+    "pk1" = "baseline",
+    "pk5" = "1 year"))+
+  theme_bw()
+```
+
+```{r}
+# Helper function for mode
+get_mode <- function(x) {
+  ux <- unique(na.omit(x))
+  ux[which.max(tabulate(match(x, ux)))]
+}
+
+# Extract the exact estimation sample used by ANCOVA
+ref_data <- model.frame(ancova_model)
+
+ref_pk1        <- mean(ref_data$pk1)
+ref_age        <- mean(ref_data$age)
+ref_chronicity <- mean(ref_data$chronicity)
+ref_sex        <- get_mode(ref_data$sex)
+ref_migraine   <- get_mode(ref_data$migraine)
+
+# Pass identical values to ANCOVA datagrid
+pred_ancova_1yr <- predictions(
+  ancova_model,
+  newdata = datagrid(
+    trtgroup   = unique(ref_data$trtgroup),
+    pk1        = ref_pk1,
+    age        = ref_age,
+    chronicity = ref_chronicity,
+    sex        = ref_sex,
+    migraine   = ref_migraine
+  )
+) |>
+  as_tibble() |>
+  transmute(
+    model = "ANCOVA",
+    trtgroup,
+    time = "pk5",
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+# Pass identical values to LMM datagrid
+pred_lmm <- predictions(
+  lmm_gp_intercept,
+  newdata = datagrid(
+    trtgroup   = unique(acupunc_long$trtgroup),
+    time_cat   = c("pk1", "pk5"),
+    age        = ref_age,
+    chronicity = ref_chronicity,
+    sex        = ref_sex
+  ),
+  re.form = NA
+) |>
+  as_tibble() |>
+  transmute(
+    model = "Mixed Model",
+    trtgroup,
+    time = as.character(time_cat),
+    estimate,
+    conf.low,
+    conf.high
+  )
+
+```
+
+```{r}
+# 4. Combine all predictions and enforce chronological ordering
+plot_df <- bind_rows(pred_ancova_base, pred_ancova_1yr, pred_lmm) |>
+  mutate(
+    time = factor(time, levels = c("pk1", "pk5")),
+    trtgroup = factor(trtgroup)
+  )
+
+ggplot(plot_df, aes(x = time, y = estimate, color = trtgroup, shape = model, group = interaction(trtgroup, model))) +
+  geom_line(aes(linetype = model), position = position_dodge(width = 0.25), linewidth = 0.8) +
+  geom_point(position = position_dodge(width = 0.25), size = 3) +
+  geom_errorbar(
+    aes(ymin = conf.low, ymax = conf.high),
+    width = 0.12,
+    position = position_dodge(width = 0.25)
+  ) +
+  labs(
+    x = "Time Point",
+    y = "Predicted Headache Score (95% CI)",
+    color = "Group",
+    shape = "Model",
+    linetype = "Model"
+  ) +
+  scale_x_discrete(labels = c(
+    "pk1" = "baseline",
+    "pk5" = "1 year"))+
+  theme_bw()
+```
+
+
+
+
+
+
+
+
+```{r}
+# NOTE: code written by AI
+
+# Step 1: Extract fixed effects from mixed models
+mixed_coefs <- map_df(
+  list(lmm_id_intercept = lmm_id_intercept,
+       lmm_gp_intercept = lmm_gp_intercept,
+       id_int = id_int,
+       gp_int = gp_int,
+       acu_int = acu_int),
+  ~tidy(., conf.int = TRUE, effects = "fixed"),
+  .id = "model"
+)
+
+# Step 2: Extract from simple_int with CLUSTERED SEs
+# (tidy() won't include clustering, so we recompute)
+
+vcov_clustered <- vcovCL(simple_int, 
+                         cluster = acupunc_long$id, 
+                         type = "HC1")
+coef_simple <- coef(simple_int)
+se_clustered <- sqrt(diag(vcov_clustered))
+z_crit <- 1.96  # for 95% CI
+
+simple_coefs <- tibble(
+  model = "simple_int",
+  term = names(coef_simple),
+  estimate = coef_simple,
+  conf.low = estimate - z_crit * se_clustered,
+  conf.high = estimate + z_crit * se_clustered
+)
+
+# Step 3: Combine all
+all_coefs <- bind_rows(simple_coefs, mixed_coefs)
+
+# Step 4: Plot
+ggplot(all_coefs, aes(x = model, y = estimate,
+                      ymin = conf.low, ymax = conf.high,
+                      color = model)) +
+  geom_point(size = 2) +
+  geom_errorbar(width = 0.3, size = 1) +
+  facet_wrap(~term, scales = "free_y", ncol = 3) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50", alpha = 0.5) +
+  labs(title = "Fixed Effects Estimates and 95% CIs across Models",
+       x = "Model",
+       y = "Estimate") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        legend.position = "none")
+```
+
+To recap, here is what each of the models is:
+
+-   `acu_int` = fixed effects + acupuncturist random intercept (acupuncture group only)
+
+-   `gp_int` = fixed effects + GP random intercept (acupuncture group only)
+
+-   `id_int` = fixed effects + person random intercept (acupuncture group only)
+
+-   `lmm_gp_intercept` = fixed effects + GP random intercept + person random intercept
+
+-   `lmm_id_intercept` = fixed effects + person random intercept
+
+-   `simple_int` = fixed effects only (standard errors adjusted for within-person clustering)
+
+Overall, we see that fixed effect estimates are fairly consistent across models. There is however some difference between models fitted on acupuncture patients only vs. models fitted on all participants. This is likely due to differences in the underlying data, not a difference in the modelling process.
+
+```{r}
+avg_predictions(simple_int, by = c("time_cat", "trtgroup"), vcov = ~id )
+
+avg_predictions(lmm_id_intercept, by = c("time_cat", "trtgroup"), re.form = NA)
+
+plot_predictions(lmm_id_intercept, by = c("time_cat", "trtgroup"), re.form = NA)
+
+avg_comparisons(lmm_id_intercept, variables = "trtgroup", by = "time_cat", re.form = NA )
+```
+
+
+
 
 
